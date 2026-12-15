@@ -1,0 +1,48 @@
+{
+  "signature": "10955a88f818ac32bc2698fecfe65048db6ee615ba929d9f1a356dcc7b119072",
+  "config": {
+    "NT": [
+      [150, 150],
+      [150, 300],
+      [300, 150],
+      [300, 300]
+    ],
+    "repetitions": 200,
+    "seed_start": 1001,
+    "modes": ["binary", "gaussian", "binary_gaussian", "gaussian_gaussian", "all"],
+    "cv": true,
+    "V": 2,
+    "W": 5,
+    "Ks": [2, 3, 4],
+    "ranks": [1, 2, 3, 4],
+    "fixed_K": 3,
+    "fixed_r": 2,
+    "cv_starts": 1,
+    "full_starts": 10,
+    "max_iter_cv": 100,
+    "max_iter_full": 100,
+    "tol": 0.0001,
+    "latent_penalty": 0.01,
+    "diverse_starts": true,
+    "source_corr": 0.29999999999999999,
+    "save_data": false
+  },
+  "code_hash": ["d8759bd24c734bd3450092e4a2856c73", "072a883881d5ab0cd52a2f95a538bc3d", "95b660d18afade47b721522212497e7e", "b059a807fea0b570fa0e6a714815aa05", "57ef7b0ea5f2c1d4be0625f05048bfc5", "b154fde37c85627af5d219c292fddd3a", "c5cf55cf633266e4211c58ec0deb4bba", "9aec662cad67867bbfd31f4ebc266e3d", "26ac3ebdbcb81af9a6de3743842401f9", "20d45b09fe2fd36bacd02d879dab00f1", "68a8546ad19a1a1b618d31191bc0d692", "ddf3650db8aa5516af3da76ceff074d7", "0115f85d7cd6679bae931d20a2aa4b86", "7f1264c08eb4357687454b639ec0d05d", "1cdf60d07ccd5cd0aa8529bfd54362a0", "72192212e63e91f3bdb28caaf4602313"],
+  "implementation": "R/Rcpp sequential block updates with safeguarded Newton steps and latent-only L2",
+  "no_intercept": true,
+  "latent_parameter_penalty": 0.01,
+  "beta_penalty": 0,
+  "source_corr": 0.29999999999999999,
+  "R": "R version 4.4.2 (2024-10-31)",
+  "packages": {
+    "Rcpp": "1.1.0",
+    "RcppArmadillo": "15.2.2-1",
+    "jsonlite": "2.0.0",
+    "expm": "1.0-0",
+    "gtools": "3.9.5",
+    "mclust": "6.1.2",
+    "clue": "0.3-68",
+    "digest": "0.6.39"
+  },
+  "created": "2026-12-12 18:41:53.320817"
+}

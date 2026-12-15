@@ -1,0 +1,34 @@
+{
+  "config": {
+    "NT": [
+      [150, 150],
+      [150, 300],
+      [300, 150],
+      [300, 300]
+    ],
+    "repetitions": 200,
+    "seed_start": 1001,
+    "modes": "all",
+    "cv": false,
+    "fixed_K": 3,
+    "fixed_r": 2,
+    "source_corr": 0.29999999999999999,
+    "latent_penalty": 0.01,
+    "max_iter_full": 100,
+    "tol": 9.9999999999999995e-08,
+    "full_starts": 1,
+    "fixed_labels": true
+  },
+  "engine_md5": ["d8759bd24c734bd3450092e4a2856c73", "01c7253b4f04c33a32eceaefc6b530fd", "85dc8670a60121895056a4e0913dc03c", "a7c8dd5f1fb365291134550161db8c38", "99368c6aead0f88741b06e9b36a119c6", "6f02625068af65426b5139984f37148c", "cf35e3d18aba5c19bf6e07c6e3399145", "64d5ab90fceab7a4b6d68da87fcf6daa", "1ce90e46da8f7e7d1fd0b121c69c34b9", "92206b149c7026f66f5c626ddf0a2288", "68a8546ad19a1a1b618d31191bc0d692", "e9e82f08a49414ccf865e0c124654ab7", "0115f85d7cd6679bae931d20a2aa4b86", "7f1264c08eb4357687454b639ec0d05d", "1cdf60d07ccd5cd0aa8529bfd54362a0", "72192212e63e91f3bdb28caaf4602313"],
+  "patch_md5": "1a70bc7989c0f5147d6a3271b858c771",
+  "R": "R version 4.4.2 (2024-10-31)",
+  "packages": {
+    "digest": "0.6.39",
+    "Rcpp": "1.1.0",
+    "RcppArmadillo": "15.2.2-1",
+    "expm": "1.0-0",
+    "jsonlite": "2.0.0",
+    "clue": "0.3-68",
+    "mclust": "6.1.2"
+  }
+}

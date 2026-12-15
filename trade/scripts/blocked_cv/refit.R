@@ -1,0 +1,38 @@
+# Refit the selected structure on all months using the configured initializations.
+
+# Forty-start full-sample fits after structure selection. Separate from CV.
+script <- sub('^--file=', '', grep('^--file=', commandArgs(FALSE), value = TRUE)[1])
+source(file.path(dirname(script), 'common.R'))
+opt <- read_options(list(input = 'reference/blocked_cv', out = 'runs/blocked_refit', source = 'all'))
+inputroot <- safe_relative(opt$input); out <- block_output(opt$out)
+names_to_run <- if (opt$source == 'all') source_names else opt$source
+catalog <- frozen_catalog(); model <- readRDS(file.path(pkg, 'data/model.rds'))
+for (name in names_to_run) {
+  folder <- file.path(out, name); dir.create(folder, recursive = TRUE, showWarnings = FALSE)
+  load_block_engine(name, TRUE, file.path(out, paste0('build_cache_', if (name == 'joint') 'joint' else 'single')))
+  ranking <- read.csv(file.path(inputroot, name, 'cv_ranking.csv')); id <- ranking$id[1]; cand <- catalog[[id]]
+  dat <- source_dat(model, name); init <- masked_initial_data(dat); initials <- matrix_initials_for(dat, cand$K, 1001:1040, init)
+  save_atomic(initials, file.path(folder, 'full_initials.rds'))
+  signature <- digest::digest(list(dat = dat, candidate = cand, code = code_hash(name)), algo = 'sha256')
+  path <- file.path(folder, 'selected_full_fit.rds')
+  if (file.exists(path)) { ans <- readRDS(path); stopifnot(identical(ans$replication_signature, signature)) }
+  else {
+    # The frozen selected c0001 single-source fits used this exact bundle.
+    ans <- if (name == 'joint' || id == 1L) matrix_fit_bundle(dat, cand, 1001:1040, initials, init) else
+      single_fit_bundle(dat, cand, initials, init, 0L)
+    ans$replication_signature <- signature; save_atomic(ans, path)
+  }
+  g <- ans$fit$params$g; reference <- read.csv(file.path(pkg, 'data/display_groups_reference.csv'))
+  # Preserve raw labels and offer alignment by maximal overlap, never geography.
+  reference_group <- reference[[grep('group', names(reference), ignore.case = TRUE)[1]]]
+  cross <- table(factor(g, levels = 1:cand$K), factor(reference_group, levels = 1:max(reference_group)))
+  aligned <- g
+  if (nrow(cross) == ncol(cross)) aligned <- as.integer(clue::solve_LSAP(cross, maximum = TRUE))[g]
+  write.csv(data.frame(country = rownames(dat$Y1), raw_group = g, display_group = aligned), file.path(folder, 'selected_full_groups.csv'), row.names = FALSE)
+  write.csv(ans$starts, file.path(folder, 'full_starts.csv'), row.names = FALSE)
+  write_json(list(source = name, candidate = cand, selected_start = ans$selected_start, starts = nrow(ans$starts),
+    training_weighted_SSE = ans$sse, raw_sizes = tabulate(g, cand$K), display_sizes = tabulate(aligned, cand$K),
+    purpose = 'Unconstrained original numerical fit; equivalent identification normalization is a separate export step.'),
+    file.path(folder, 'full_fit_summary.json'))
+  cat('Refit', name, 'selected structure using', nrow(ans$starts), 'starts.\n')
+}

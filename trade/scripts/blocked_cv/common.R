@@ -1,0 +1,45 @@
+# Load the selected engine and fingerprint each blocked CV run.
+
+# Helpers for the current consecutive-two-year matrix CV, package-relative.
+this_script <- sub('^--file=', '', grep('^--file=', commandArgs(FALSE), value = TRUE)[1])
+pkg <- normalizePath(file.path(dirname(this_script), '../..'), winslash = '/', mustWork = TRUE)
+helper_dir <- file.path(pkg, 'scripts/blocked_cv')
+source(file.path(pkg, 'scripts/common.R'))
+source(file.path(helper_dir, 'single_helpers.R'))
+source_names <- c('joint', 'metals', 'machinery')
+source_id <- function (name) { stopifnot(name %in% source_names); match(name, source_names) - 1L }
+load_block_engine <- function (name, compile = FALSE, cache = NULL) {
+  if (!is.null(cache)) Sys.setenv(MATRIX_CV_CACHE_DIR = cache)
+  eng <- if (name == 'joint') file.path(pkg, 'engine') else file.path(helper_dir, 'engine_single')
+  source(file.path(eng, 'code/matrix_fit_bundle.R'), local = .GlobalEnv)
+  matrix_load_code(eng, compile)
+  if (name != 'joint') {
+    rawfit <- fit_masked_gaussian
+    assign('fit_masked_gaussian', local({ original <- rawfit; function (dat, ...) original(single_sanitize(dat), ...) }), .GlobalEnv)
+  }
+}
+safe_relative <- function (path) {
+  stopifnot(nzchar(path), !grepl('(^[/\\\\]|^[A-Za-z]:)', path),
+    !'..' %in% strsplit(gsub('\\', '/', path, fixed = TRUE), '/', fixed = TRUE)[[1]])
+  file.path(pkg, path)
+}
+block_output <- function (path) {
+  stopifnot(startsWith(gsub('\\', '/', path, fixed = TRUE), 'runs/'))
+  p <- safe_relative(path); dir.create(p, recursive = TRUE, showWarnings = FALSE)
+  normalizePath(p, winslash = '/', mustWork = TRUE)
+}
+source_dat <- function (dat, name) {
+  if (name == 'joint') return(dat)
+  dat$active_sources <- (1:2) == source_id(name)
+  single_sanitize(dat)
+}
+code_hash <- function (name) {
+  eng <- if (name == 'joint') file.path(pkg, 'engine') else file.path(helper_dir, 'engine_single')
+  ff <- c(list.files(eng, pattern = '[.](R|cpp)$', recursive = TRUE, full.names = TRUE),
+    list.files(helper_dir, pattern = '[.](R|py)$', recursive = FALSE, full.names = TRUE))
+  ff <- sort(unique(ff)); names(ff) <- substring(ff, nchar(pkg) + 2L)
+  hashes <- vapply(ff, function (p) digest::digest(readBin(p, 'raw', n = file.info(p)$size), algo = 'sha256', serialize = FALSE), character(1))
+  hashes
+}
+frozen_catalog <- function () readRDS(file.path(pkg, 'reference/blocked_cv/catalog.rds'))
+block_signature <- function (input, name) digest::digest(list(input = input, code = code_hash(name)), algo = 'sha256')
