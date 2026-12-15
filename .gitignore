@@ -1,0 +1,23 @@
+# Reproducible outputs and local inputs
+/output/
+/simulation/runs/
+.rcpp_cache/
+__pycache__/
+*.py[cod]
+*.dll
+*.dylib
+*.so
+*.o
+*.rds
+*.RData
+*.Rhistory
+.Rproj.user/
+.venv/
+.env
+.env.*
+.Renviron
+*.log
+*.zip
+*.tar.gz
+.DS_Store
+Thumbs.db
