@@ -185,7 +185,7 @@ def main():
     args = parser.parse_args()
     if args.offline and args.refresh:
         parser.error('Use either --offline or --refresh')
-    with (PACKAGE / 'reference/analysis/external_profiles_country.csv').open(
+    with (PACKAGE / 'runs/reader/analysis/external_profiles_country.csv').open(
         encoding='utf-8-sig', newline=''
     ) as f:
         members = list(csv.DictReader(f))
@@ -206,7 +206,7 @@ def main():
             'period': [2010, 2019],
             'indicators': INDICATORS,
             'selection': 'Fixed conceptual set before comparing group statistics; retain all requested indicators regardless of direction',
-            'group_file': 'reference/analysis/external_profiles_country.csv',
+            'group_file': 'runs/reader/analysis/external_profiles_country.csv',
         },
     )
     with ThreadPoolExecutor(max_workers=4) as pool:
@@ -364,7 +364,7 @@ def main():
             'aggregation': 'Each economy mean over available years; unweighted group mean and median. Complete10 and leave-one-country-out sensitivity retained.',
             'missingness': 'No interpolation, no imputation, no zero substitution',
             'current_member_sha256': hashlib.sha256(
-                (PACKAGE / 'reference/analysis/external_profiles_country.csv').read_bytes()
+                (PACKAGE / 'runs/reader/analysis/external_profiles_country.csv').read_bytes()
             ).hexdigest(),
         },
     )
