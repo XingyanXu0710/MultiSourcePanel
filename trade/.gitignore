@@ -1,6 +1,11 @@
 # Keep local inputs, archived estimates and generated files out of Git.
 /artifact_checksums.json
 /data/*
+!/data/README.md
+!/data/README_CN.md
+!/data/raw/
+/data/raw/*
+!/data/raw/README.md
 !/data/upstream/
 /data/upstream/*
 !/data/upstream/trademap/

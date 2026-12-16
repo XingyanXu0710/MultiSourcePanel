@@ -4,14 +4,16 @@ The joint analysis covers 45 economies, 120 months and two product categories. T
 
 ## 1. Prepare the inputs
 
-Run the commands below from `trade/`. The repository distributes the code separately from the third-party data and saved estimates. Exact replication requires the local companion archive `trade_inputs_local_20261215.zip`. Keep the archive outside Git. If you have access to the matching archive, extract its contents directly into this directory, preserving the subdirectories.
+Download [`trade_inputs_local_20261215.zip`](https://github.com/XingyanXu0710/MultiSourcePanel/releases/download/trade-20261215/trade_inputs_local_20261215.zip) from the [private release](https://github.com/XingyanXu0710/MultiSourcePanel/releases/tag/trade-20261215). Save it in the repository root, next to `run.R`. The source ZIP does not include this asset. See the [data preparation guide](data/README.md) ([中文版](data/README_CN.md)) for the checklist and source files.
+
+Run the commands below from `trade/`. Skip extraction if verification already succeeds.
 
 ```sh
-python -m zipfile -e /path/to/trade_inputs_local_20261215.zip .
+python -m zipfile -e ../trade_inputs_local_20261215.zip .
 python reproduce.py verify
 ```
 
-The companion contains the frozen input files and a SHA-256 manifest covering 18,448 files. The following paths should exist after extraction.
+The check covers 18,448 files, including 40 files supplied by the code repository. The following paths are available locally after extraction.
 
 | Local path | Contents |
 | --- | --- |
@@ -21,7 +23,7 @@ The companion contains the frozen input files and a SHA-256 manifest covering 18
 | `reference/fit/`, `reference/analysis/`, `reference/single_source/` | Saved estimates, analysis exports and partitions |
 | `reference/blocked_cv/` | Candidate catalog, fold inputs, all validation scores and the ten winning fold fits per specification |
 
-**Country folds.** The original export of `data/model.rds` omitted `country_folds`. The companion restores this one field from the archived joint CV inputs. The ordered indices agree exactly with both single-source input files and the earlier saved model. The groupings also agree with `data/country_fold_assignment.csv`. Every pre-existing field is unchanged. The preparation step checks the reconstructed masks, initializations and transformations against the archived inputs.
+**Country folds.** The original export of `data/model.rds` omitted `country_folds`. The release archive restores this one field from the archived joint CV inputs. The ordered indices agree exactly with both single-source input files and the earlier saved model. The groupings also agree with `data/country_fold_assignment.csv`. Every pre-existing field is unchanged. The preparation step checks the reconstructed masks, initializations and transformations against the archived inputs.
 
 ## 2. Rebuild the paper output
 
@@ -101,4 +103,4 @@ The original series cover January 2010 through December 2019. The upstream check
 - [ITC Trade Map](https://www.trademap.org/) supplies imports from the world for metals and metal products (HS 72–83 excluding reserved chapter 77) and machinery and electrical products (HS 84–85). [UN Comtrade](https://comtradeplus.un.org/) supplies the 2019 Mexico supplement. Each category retains the largest importers covering at least 95% of the value among 100 complete, strictly positive economies. The union contains 45 economies.
 - [Penn World Table 10.01](https://doi.org/10.34894/QT5BCC) supplies annual real GDP (`rgdpna`), repeated across months. The [Darvas and Bruegel database](https://www.bruegel.org/publications/datasets/real-effective-exchange-rates-for-178-countries-a-new-database) supplies the monthly CPI-based real effective exchange rate against 120 partners. Both sources use an intercept and the two log covariates.
 - The external comparisons use the [CPB World Trade Monitor](https://www.cpb.nl/en/world-trade-monitor), [World Bank commodity prices](https://www.worldbank.org/en/research/commodity-markets) and [Eurostat industrial production](https://ec.europa.eu/eurostat/databrowser/view/sts_inpr_m/default/table?lang=en).
-- Economic profiles use [World Development Indicators](https://databank.worldbank.org/source/world-development-indicators), [OECD Trade in Value Added](https://www.oecd.org/en/topics/sub-issues/trade-in-value-added.html) and [OECD steel capacity](https://data-explorer.oecd.org/). The scripts rebuild these profiles offline from the companion inputs.
+- Economic profiles use [World Development Indicators](https://databank.worldbank.org/source/world-development-indicators), [OECD Trade in Value Added](https://www.oecd.org/en/topics/sub-issues/trade-in-value-added.html) and [OECD steel capacity](https://data-explorer.oecd.org/). The scripts rebuild these profiles offline from the archived inputs.
