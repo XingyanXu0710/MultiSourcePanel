@@ -14,7 +14,7 @@ from collections import Counter
 
 HERE = Path(__file__).resolve().parent
 PKG = HERE.parents[2]
-GROUPS = PKG / "reference" / "analysis" / "external_profiles_country.csv"
+GROUPS = PKG / "runs" / "reader" / "analysis" / "external_profiles_country.csv"
 RAW = HERE / "raw" / "oecd_steel_2010_2019.csv"
 YEARS = list(range(2010, 2020))
 SOURCE_URL = "https://sdmx.oecd.org/public/rest/v1/data/OECD.STI.SIP,DSD_STEEL_CAPACITY@DF_CRUDE_STEEL,1.0/.?startPeriod=2010&endPeriod=2019&format=csvfilewithlabels"
