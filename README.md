@@ -89,4 +89,4 @@ trade/                Empirical preparation, estimation and figures
 tests/                Design checks and one complete Gaussian selection trial
 ```
 
-The entry point and task-oriented documentation follow the layout of [FedICR](https://github.com/zhangyanUSTC/FedICR). Each study keeps its original estimation routines and settings.
+Each study keeps its original estimation routines and settings.
