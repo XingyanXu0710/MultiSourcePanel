@@ -2,6 +2,7 @@
 /artifact_checksums.json
 /data/*
 !/data/README.md
+!/data/sources.json
 !/data/README_CN.md
 !/data/raw/
 /data/raw/*
