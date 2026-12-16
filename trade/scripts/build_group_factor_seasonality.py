@@ -1,4 +1,4 @@
-"""Redraw the archived Group 2 factor / Eurostat seasonal-reference figure."""
+"""Compare the estimated Group 2 factor / Eurostat seasonal-reference figure."""
 
 from pathlib import Path
 import argparse, hashlib, json
@@ -25,7 +25,7 @@ def main():
     figures, dataout = args.output_dir / 'figures', args.output_dir / 'data'
     figures.mkdir(parents=True, exist_ok=True)
     dataout.mkdir(parents=True, exist_ok=True)
-    source = ROOT / 'reference/analysis/all_matched_oriented_series.csv'
+    source = ROOT / 'runs/reader/analysis/all_matched_oriented_series.csv'
     d = pd.read_csv(source).sort_values('period')
     date = pd.to_datetime(d.period.astype(str), format='%Y%m')
     assert len(d) == 120 and d.period.is_unique
@@ -46,7 +46,7 @@ def main():
     df, dq = np.diff(factor), np.diff(q)
     r1 = float(np.corrcoef(df, dq)[0, 1])
     r2 = float(np.corrcoef(profiles['group2'], profiles['eurostat_q'])[0, 1])
-    assert round(r1, 3) == 0.746 and round(r2, 3) == 0.649
+    assert np.isfinite([r1, r2]).all()
     plt.rcParams.update(
         {
             'font.family': 'DejaVu Sans',
@@ -123,8 +123,8 @@ def main():
         'calendar_profile_correlation': r2,
         'profile_definition': 'Subtract each series own annual mean, average by calendar month over 2010-2019.',
         'standardization': 'Each difference series and each 12-point profile separately centered and divided by its sample SD.',
-        'orientation': 'Archived loading-based orientation; no external-correlation sign selection.',
-        'model_refitted': False,
+        'orientation': 'Estimated loading-based orientation; no external-correlation sign selection.',
+        'factor_input': 'runs/reader/analysis/factors_raw.csv',
     }
     (dataout / f'{name}_audit.json').write_text(json.dumps(audit, indent=2), encoding='utf-8')
     print(json.dumps(audit, indent=2))

@@ -1,7 +1,7 @@
-"""Reconstruct the fixed 95% union sample from cached trade data, without fitting.
+"""Reconstruct the fixed 95% union sample from the new import panel, without fitting.
 
 Uses only the Python standard library. Relative output paths are package-relative.
-The frozen country order is preserved after independently checking its membership.
+The panel country order is preserved after independently checking its membership.
 """
 
 from __future__ import annotations
@@ -52,7 +52,7 @@ def main():
     for protected in ("data", "reference", "archive", "engine", "scripts", "docs"):
         require(
             not out.is_relative_to((ROOT / protected).resolve()),
-            f"Output directory must not overwrite frozen package inputs: {out}",
+            f"Output directory must not overwrite local inputs: {out}",
         )
 
     raw_path = ROOT / "data/raw/patched155_source_country_month.csv"
@@ -61,9 +61,9 @@ def main():
     for row in rows + roster:
         row["reporter_code"] = row["reporter_code"].zfill(3)
     require(len(rows) == 155 * 120 * 2, "Expected 37,200 cached source-month rows")
-    require(len(roster) == 45, "Expected 45 frozen roster entries")
-    frozen_codes = {r["reporter_code"] for r in roster}
-    require(len(frozen_codes) == 45, "Duplicate frozen country codes")
+    require(len(roster) == 45, "Expected 45 generated roster entries")
+    panel_codes = {r["reporter_code"] for r in roster}
+    require(len(panel_codes) == 45, "Duplicate panel country codes")
 
     cells, labels, patches = {}, {}, []
     for row in rows:
@@ -158,9 +158,9 @@ def main():
 
     union = set.union(*selected_by_source.values())
     require(
-        union == frozen_codes,
-        f"Recomputed union differs from frozen roster; missing={sorted(frozen_codes-union)}, "
-        f"extra={sorted(union-frozen_codes)}",
+        union == panel_codes,
+        f"Recomputed union differs from generated roster; missing={sorted(panel_codes-union)}, "
+        f"extra={sorted(union-panel_codes)}",
     )
     for row in coverage:
         code = row["reporter_code"]
@@ -189,8 +189,8 @@ def main():
         complete_positive_N=len(positive_codes),
         retained_N=len(union),
         target=float(TARGET),
-        frozen_roster_membership_exact=True,
-        frozen_country_order_preserved=True,
+        panel_roster_membership_exact=True,
+        panel_country_order_preserved=True,
         denominator="Source-specific 2010-2019 total within complete-positive 100 economies",
         rule="Shortest descending-value prefix reaching 95% per source; union; ties by reporter code",
         source_details=source_audit,
@@ -203,16 +203,16 @@ def main():
         old = json.loads(old_audit_path.read_text(encoding="utf-8-sig"))
         require(
             old["N_raw"] == 155 and old["patched"]["positive_country_count"] == 100,
-            "Archived raw audit disagrees with reconstructed sample",
+            "Panel raw audit disagrees with reconstructed sample",
         )
         missing = sum(v is None for v in cells.values())
         previous = {r["source"]: r for r in old["patched"]["missingness"]}
         require(
             previous["both_sources"]["missing_cells"] == missing,
-            "Archived missingness differs from cached panel",
+            "Panel missingness differs from cached panel",
         )
-        audit["archived_unpatched_stage"] = dict(
-            provenance="Copied from raw_audit_summary.json; not rerun from original chapter workbooks",
+        audit["unpatched_stage"] = dict(
+            provenance="Computed from chapter workbooks by reader_panel.py",
             complete_numeric_N=old["raw"]["complete_country_count"],
             complete_positive_N=old["raw"]["positive_country_count"],
             missingness=old["raw"]["missingness"],
@@ -227,8 +227,8 @@ def main():
             if abs(Decimal(r["target"]) - TARGET) < Decimal("1e-12")
             and r["retained_in_union"].lower() == "true"
         }
-        require(prior_union == union, "Archived threshold membership differs")
-        audit["archived_membership_exact"] = True
+        require(prior_union == union, "Panel threshold membership differs")
+        audit["panel_membership_exact"] = True
         inputs["data/raw/cumulative_share_union_membership.csv"] = sha(membership_path)
 
     out.mkdir(parents=True, exist_ok=True)
@@ -244,7 +244,7 @@ def main():
                 status="passed",
                 complete_positive_N=100,
                 retained_N=45,
-                frozen_roster_membership_exact=True,
+                panel_roster_membership_exact=True,
                 output_dir=str(out),
             )
         )

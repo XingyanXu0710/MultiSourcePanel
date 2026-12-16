@@ -1,12 +1,14 @@
 """Rebuild the current manuscript's seasonal and model-free evidence offline."""
 
 from pathlib import Path
+import os
 import argparse
 import json
 import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
+CV = ROOT / os.environ.get("TRADE_CV_DIR", "runs/blocked_cv")
 
 
 def residualize(x, design):
@@ -35,7 +37,7 @@ def main():
     out = args.output_dir.resolve()
     for sub in ['tables', 'data']:
         (out / sub).mkdir(parents=True, exist_ok=True)
-    series = pd.read_csv(ROOT / 'reference/analysis/all_matched_oriented_series.csv')
+    series = pd.read_csv(ROOT / 'runs/reader/analysis/all_matched_oriented_series.csv')
     assert len(series) == 120 and series.period.is_unique
     dates = pd.to_datetime(series.period.astype(str), format='%Y%m')
     trend = np.column_stack([np.ones(120), np.arange(120)])
@@ -67,17 +69,13 @@ def main():
             )
     regressions = pd.DataFrame(rows)
     regressions.to_csv(out / 'tables/19_seasonal_factor_space.csv', index=False)
-    target = regressions.set_index(['model', 'transformation']).R2
-    assert np.isclose(target['Full: common + G2', 'Linear detrending'], 0.37021054887286864)
-    assert np.isclose(
-        target['Full: common + G2', 'Trend and month removal'], 0.00447635623350362
-    )
+    assert np.isfinite(regressions.R2).all()
 
     memberships = pd.read_csv(out / 'tables/14_source_group_memberships.csv').set_index(
         'country'
     )
     obs = pd.read_csv(
-        ROOT / 'reference/analysis/country_components_long.csv',
+        ROOT / 'runs/reader/analysis/country_components_long.csv',
         usecols=['country', 'source', 'period', 'year', 'month', 'log_amount'],
     )
     assert len(obs) == 10800 and not obs.duplicated(['country', 'source', 'period']).any()
@@ -189,22 +187,14 @@ def main():
     )
     evidence = pd.DataFrame(evidence)
     evidence.to_csv(out / 'tables/20_partition_observed_external_evidence.csv', index=False)
-    checks = [
-        ('Metals seasonal strength', 'joint', 0.45251909538905255),
-        ('Machinery/electrical seasonal strength', 'joint', 0.2713030679432241),
-    ]
-    for feature, model, expected in checks:
-        actual = evidence.loc[
-            evidence.feature.eq(feature) & evidence.model.eq(model), 'between_SS_fraction'
-        ].iloc[0]
-        assert np.isclose(actual, expected, atol=1e-12)
+    assert evidence.between_SS_fraction.between(0, 1).all()
 
     cv = []
     for name in ['joint', 'metals', 'machinery']:
-        ranking = pd.read_csv(ROOT / f'reference/blocked_cv/{name}/cv_ranking.csv')
+        ranking = pd.read_csv(CV / f'{name}/cv_ranking.csv')
         best = ranking.sort_values('cv').iloc[0]
         assert (
-            len(ranking) == 609
+            len(ranking) == (1 if CV.name == 'paper_cv' else 609)
             and int(best.K) == 2
             and int(best.rc) == 1
             and best.r_label == '1-1'
@@ -220,7 +210,9 @@ def main():
                 CV=float(best.cv),
             )
         )
-    pd.DataFrame(cv).to_csv(out / 'tables/21_current_blocked_cv_selection.csv', index=False)
+    fixed = CV.name == 'paper_cv'
+    filename = '21_fixed_structure_scores.csv' if fixed else '21_current_blocked_cv_selection.csv'
+    pd.DataFrame(cv).to_csv(out / 'tables' / filename, index=False)
     audit = dict(
         status='passed',
         fixed_sample=[45, 120, 2],
@@ -228,6 +220,7 @@ def main():
         separation='1 - within-group feature sum of squares / total feature sum of squares.',
         raw_features_role='Descriptive analysis of fitting data; external indicators are not used in estimation.',
         current_cv='Two economy folds crossed with five consecutive two-year blocks; no extra next-month exclusion.',
+        structure_search=not fixed,
         CV=cv,
         transformations='OLS residualize on intercept+trend, optionally 11 month indicators; external regression includes intercept.',
     )
@@ -236,7 +229,7 @@ def main():
     )
     print(regressions.to_string(index=False))
     print(evidence.to_string(index=False))
-    print('Current manuscript evidence reproduced:', out)
+    print('Fixed structure results:' if fixed else 'Full search results:', out)
 
 
 if __name__ == '__main__':

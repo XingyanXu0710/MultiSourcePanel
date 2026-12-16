@@ -1,4 +1,4 @@
-"""Rebuild external country profiles offline for the frozen 45-economy partition."""
+"""Rebuild external country profiles offline for the estimated 45-economy partition."""
 
 from pathlib import Path
 import argparse
@@ -79,7 +79,7 @@ def main():
         EXT / "wdi/results/country_means.csv",
         EXT / "steel/steel_country_profiles_2010_2019.csv",
         EXT / "gvc/gvc_country.csv",
-        ROOT / "reference/analysis/external_profiles_country.csv",
+        ROOT / "runs/reader/analysis/external_profiles_country.csv",
     ]
     wdi, steel, gvc, member = [pd.read_csv(p) for p in paths]
     assert member.country.nunique() == 45 and member.groupby("group").size().to_dict() == {
@@ -373,32 +373,19 @@ def main():
         lambda r: f"{r.g2_mean:.2f} / {r.g2_median:.2f}", axis=1
     )
     show["Valid economies G1 / G2"] = show.apply(lambda r: f"{r.g1_n} / {r.g2_n}", axis=1)
-    steel_no_chn = next(
-        r
-        for r in sensitivity
-        if r["indicator"] == "CRUDE_STEEL_CAP" and r["scenario"] == "exclude_CHN"
-    )
     sources = "".join(
         f'<li>{html.escape(LABELS[i])}: <a href="{html.escape(summary[summary.indicator.eq(i)].source_url.iloc[0], quote=True)}">Official source</a></li>'
         for i in ORDER
     )
-    page = '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>External group profiles</title>'
-    page += '<style>body{font:16px/1.65 system-ui,sans-serif;max-width:1180px;margin:40px auto;padding:0 20px;color:#203044}h1{font-size:28px}table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:8px;border-bottom:1px solid #dce4ec;text-align:left}th{background:#eaf0f6}img{width:100%}a{color:#225b8f}</style>'
-    page += '<h1>当前45经济体分组：外部经济特征</h1><p>固定模型分组：G1为20个混合经济体，G2为22个欧洲经济体及中国、日本、韩国。所有外部指标仅用于估计后的描述，不用于分组或结构选择。</p>'
-    page += '<p>计算方法：先求每个经济体在2010—2019年可用年度的均值，再等权计算组内均值和中位数。缺失不补零。所有10项候选指标完整报告，不只保留差异大的指标。</p>'
+    page = '<!doctype html><html lang="en"><meta charset="utf-8"><title>External group profiles</title>'
+    page += '<style>body{font:16px/1.65 system-ui,sans-serif;max-width:1180px;margin:40px auto;padding:0 20px;color:#203044}table{border-collapse:collapse;width:100%}th,td{padding:8px;border-bottom:1px solid #dce4ec}img{max-width:100%}</style>'
+    page += '<h1>External profiles of the estimated groups</h1>'
+    page += '<p>Each economy receives equal weight after averaging available years from 2010 to 2019. The model uses none of these indicators in estimation.</p>'
     page += show[
         ["label", "G1: mean / median", "G2: mean / median", "Valid economies G1 / G2"]
     ].to_html(index=False, border=0)
-    page += '<p>WDI各指标缺台湾，故G1有效19国。机械及运输设备指标G1有2国仅7年；研发G1有6国、G2有1国不足10年，具体国家见CSV。完整十年样本敏感性另表列出。OECD两项全部45国都有10年。</p>'
-    page += '<h2>可支持的解释</h2><p>G2在机械及运输设备制造业比重、中高技术制造业比重、制成品出口比重、研发强度以及出口中的国外增加值占比上更高；G1的矿产租金与矿石金属出口占比更高。整体制造业占GDP比重相近，分组更适合解释为制造业结构与资源暴露的差异，而非工业化与非工业化之分。</p>'
-    page += f'<p>钢铁产能的均值和中位数方向不同。G2剔除中国后的均值为{steel_no_chn["g2_mean"]:.2f}百万吨、中位数为{steel_no_chn["g2_median"]:.2f}百万吨，说明其原均值较高主要由中国带动；该敏感性不改变原估计分组。</p>'
-    page += '<p>指标口径：机械及运输设备按ISIC Rev.3的29—35部门，包含运输设备，范围宽于HS84—85；TiVA为全行业、现价（current prices）国外增加值占总出口比重，衡量出口生产对国外投入的依赖，不能据此证明特定经济体与欧洲的双边联系。钢铁产能是名义粗钢生产能力，不是产量。研发衡量创新投入，矿产租金衡量资源收益暴露。</p>'
-    page += '<p>建议正文优先选机械及运输设备占比、研发强度、TiVA后向参与度、矿石金属出口占比，结合原有贸易开放度与地区构成。钢铁产能及其余指标放补充表。这里是描述性比较，不报告未经设计的显著性结论，也不能直接证明哪项特征造成了分组。</p>'
-    page += (
-        '<img src="figures/external_group_profiles_extended.png" alt="Country-level distributions and group summaries"><h2>来源与复现</h2><p>新增数据下载于2026-11-26。运行 <code>python reproduce.py profiles</code> 离线重建。原始官方响应、定义、URL、下载时间和哈希均保存在analysis_extensions/external_profiles_20261126；所有国家年度数据及敏感性结果随包提供。</p><ul>'
-        + sources
-        + '</ul></html>'
-    )
+    page += '<img src="figures/external_group_profiles_extended.png" alt="Indicator distributions by group">'
+    page += '<h2>Data sources</h2><ul>' + sources + '</ul></html>'
     (out / "external_profiles_report.html").write_text(page, encoding="utf-8")
     audit = dict(
         status="passed",

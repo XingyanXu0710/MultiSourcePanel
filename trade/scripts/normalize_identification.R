@@ -1,6 +1,6 @@
 # Center and rotate the factors, compensate the loadings and check fitted values.
 
-# Prediction-preserving identification of the archived empirical fits.
+# Prediction-preserving identification of the newly estimated fits.
 # Run from any working directory: Rscript /path/to/package/scripts/normalize_identification.R
 # This script does not estimate models, use validation responses, or overwrite input fits.
 options(warn = 1)
@@ -17,7 +17,7 @@ dat <- model[c('X1', 'X2', 'Y1', 'Y2', 'obs')]
 TT <- ncol(dat$Y1)
 N <- nrow(dat$Y1)
 roster <- read.csv(file.path(root, 'data', 'country_roster.csv'))
-period <- as.character(read.csv(file.path(root, 'reference', 'analysis', 'factors_raw.csv'))$period)
+period <- colnames(dat$Y1)
 stopifnot(nrow(roster) == N, length(period) == TT)
 
 predict_saved <- function (d, p) {
@@ -107,13 +107,15 @@ diagnostics <- function (p) list(
   group_grams = lapply(p$f_list, function (F) crossprod(F) / TT),
   common_group_cross = lapply(p$f_list, function (F) crossprod(p$f_c, F) / TT))
 
-files <- c(joint = 'reference/fit/full_c0001.rds',
-           common_rc1 = 'reference/fit/common_rc1/fit.rds',
-           common_rc2 = 'reference/fit/common_rc2/fit.rds',
-           metals = 'reference/blocked_cv/metals/selected_full_fit.rds',
-           machinery = 'reference/blocked_cv/machinery/selected_full_fit.rds')
+cv <- Sys.getenv('TRADE_CV_DIR', 'runs/blocked_cv')
+stopifnot(cv %in% c('runs/blocked_cv', 'runs/paper_cv'))
+files <- c(joint = file.path(cv, 'joint/selected_full_fit.rds'),
+           common_rc1 = 'runs/reader/fit/common_rc1/fit.rds',
+           common_rc2 = 'runs/reader/fit/common_rc2/fit.rds',
+           metals = file.path(cv, 'metals/selected_full_fit.rds'),
+           machinery = file.path(cv, 'machinery/selected_full_fit.rds'))
 missing <- files[!file.exists(file.path(root, files))]
-if (length(missing)) stop('Required archived fits are missing: ', paste(missing, collapse = ', '))
+if (length(missing)) stop('Required local fits are missing: ', paste(missing, collapse = ', '))
 hashes <- tools::md5sum(file.path(root, files))
 reports <- list()
 for (role in names(files)) {
@@ -168,7 +170,7 @@ for (role in names(files)) {
   write.csv(factor_table, file.path(destination, 'factors_identified.csv'), row.names = FALSE)
   groups <- data.frame(country = roster$country, raw_group = p1$g)
   if (role == 'joint') {
-    mapping <- read.csv(file.path(root, 'data', 'group_label_mapping.csv'))
+    mapping <- read.csv(file.path(root, 'runs', 'reader', 'analysis', 'group_label_mapping.csv'))
     groups$display_group <- mapping$display_group[match(groups$raw_group, mapping$raw_group)]
   }
   write.csv(groups, file.path(destination, 'groups.csv'), row.names = FALSE)

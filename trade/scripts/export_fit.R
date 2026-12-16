@@ -3,16 +3,16 @@
 # Export computations adapted from the original export_and_baselines.R.
 # Four models only: covariates, common rank 1, common rank 2, full grouped.
 export_analysis <- function (package, root, grouped, baselines, analysis_role) {
-for (d in c('data', 'results')) dir.create(file.path(root, d), recursive = TRUE, showWarnings = FALSE)
-writec <- function (x, p) write.csv(x, file.path(root, p), row.names = FALSE, na = '')
-writej <- function (x, p) jsonlite::write_json(x, file.path(root, p), pretty = TRUE, auto_unbox = TRUE, digits = 17, na = 'null')
+dir.create(root, recursive = TRUE, showWarnings = FALSE)
+writec <- function (x, p) write.csv(x, file.path(root, basename(p)), row.names = FALSE, na = '')
+writej <- function (x, p) jsonlite::write_json(x, file.path(root, basename(p)), pretty = TRUE, auto_unbox = TRUE, digits = 17, na = 'null')
 model <- readRDS(file.path(package, 'data/model.rds')); dat <- model[c('X1', 'X2', 'Y1', 'Y2', 'obs')]
 N <- nrow(dat$Y1); TT <- ncol(dat$Y1); stopifnot(N == 45L, TT == 120L, all(dat$obs))
 countries <- rownames(dat$Y1); period <- colnames(dat$Y1); year <- as.integer(substr(period, 1, 4)); month <- as.integer(substr(period, 5, 6))
 winner <- grouped$candidate$id
 p <- grouped$fit$params; K <- grouped$candidate$K; rawg <- as.integer(p$g); mapping <- 1:K
-oldgroups <- read.csv(file.path(package, 'data/display_groups_reference.csv')); oldg <- oldgroups$group[match(countries, oldgroups$country)]
-if (K == 2L && sum((3L - rawg) == oldg) > sum(rawg == oldg)) mapping <- c(2L, 1L)
+# Only label the estimated partition after fitting. Resolve size ties by raw ID.
+mapping <- match(seq_len(K), order(tabulate(rawg, K), seq_len(K)))
 g <- mapping[rawg]; writec(data.frame(raw_group = 1:K, display_group = mapping), 'results/group_label_mapping.csv')
 fits <- list(grouped = grouped, restricted_rc1 = baselines[[1]], common_only_rc2 = baselines[[2]])
 ff <- data.frame(period = period, year = year, month = month); fl <- loads <- list(); orient <- list()
@@ -47,7 +47,7 @@ cc <- do.call(rbind, components); fs <- do.call(rbind, fitstats); bb <- do.call(
 stopifnot(abs(sum(cc$residual^2) - grouped$fit$sse) < 1e-7)
 writec(cc, 'data/country_components_long.csv'); writec(do.call(rbind, llrows), 'data/loadings.csv'); writec(do.call(rbind, loadlong), 'data/loadings_long.csv'); writec(bb, 'data/coefficients_original_units.csv'); writec(fs, 'results/within_country_fit_comparison.csv'); writec(do.call(rbind, residuals), 'data/model_residuals_long.csv')
 writec(data.frame(country = countries, group = g), 'data/country_groups.csv')
-saveRDS(list(covariates_only = covpred, full_inputs = dat, full_offsets = model$offset), file.path(root, 'data/covariates_only_fit.rds'))
+saveRDS(list(covariates_only = covpred, full_inputs = dat, full_offsets = model$offset), file.path(root, 'covariates_only_fit.rds'))
 syn <- profiles <- season <- list()
 for (m in 1:2) for (j in 1:K) { ii <- which(g == j); Y <- dat[[paste0('Y', m)]][ii,, drop = FALSE]; cm <- cc[cc$source == m & cc$group == j,]; Xb <- matrix(cm$covariate_component, length(ii), byrow = TRUE); Cb <- matrix(cm$common_component, length(ii), byrow = TRUE)
  mats <- list(centered_response = Y, after_covariates = Y - Xb, after_covariates_common = Y - Xb - Cb)

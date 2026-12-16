@@ -1,6 +1,7 @@
-"""Redraw joint-versus-single-source alluvial comparisons from frozen CV fits."""
+"""Redraw joint-versus-single-source alluvial comparisons from local fits."""
 
 from pathlib import Path
+import os
 import argparse
 import hashlib
 import itertools
@@ -15,6 +16,7 @@ from matplotlib.path import Path as MplPath
 from matplotlib.patches import PathPatch, Rectangle
 
 ROOT = Path(__file__).resolve().parents[1]
+CV = ROOT / os.environ.get("TRADE_CV_DIR", "runs/blocked_cv")
 COLORS = {1: '#2e80b5', 2: '#49a747'}
 PALE = {1: '#deedf6', 2: '#e0f0da'}
 
@@ -148,19 +150,19 @@ def main():
     figdir.mkdir(parents=True, exist_ok=True)
     tabdir.mkdir(parents=True, exist_ok=True)
     paths = {
-        'joint': ROOT / 'data/display_groups_reference.csv',
-        'metals': ROOT / 'reference/single_source/metals_groups_raw.csv',
-        'machinery': ROOT / 'reference/single_source/machinery_groups_raw.csv',
+        'joint': ROOT / 'runs/reader/analysis/country_groups.csv',
+        'metals': CV / 'single_source/metals_groups_raw.csv',
+        'machinery': CV / 'single_source/machinery_groups_raw.csv',
     }
     ref = read_groups(paths['joint'])
     assert ref.value_counts().to_dict() == {2: 25, 1: 20}
     selection = json.loads(
-        (ROOT / 'reference/single_source/cv_selection_summary.json').read_text()
+        (CV / 'single_source/cv_selection_summary.json').read_text()
     )
     assert selection['status'] == 'complete'
     assert all(s['K'] == 2 and s['rc'] == 1 and s['r'] == [1, 1] for s in selection['sources'])
     assert all(
-        s['grid_summary']['all_candidates_complete_10_masks'] for s in selection['sources']
+        s['grid_summary']['all_requested_complete_10_masks'] for s in selection['sources']
     )
     data = pd.DataFrame({'joint': ref})
     maps = {}
@@ -234,6 +236,10 @@ def main():
 \label{fig:joint_single_partitions}
 \end{figure}
 '''
+    fixed = CV.name == 'paper_cv'
+    if fixed:
+        caption = caption.replace("Each model's structure is independently selected by cross-validation.",
+                                  "All three models use the fixed structure reported in the paper.")
     (figdir / f'{stem}.tex').write_text(caption, encoding='utf-8')
     audit = {
         'n': 45,
@@ -250,7 +256,7 @@ def main():
             k: hashlib.sha256(p.read_bytes()).hexdigest() for k, p in paths.items()
         },
         'geography_used_for_alignment': False,
-        'fit_type': 'Existing independently CV-selected models; no refit',
+        'fit_type': 'Fixed paper structure' if fixed else 'Independent CV searches and refits',
         'plot_style': 'Reference-style minimal text: overall/panel titles and node group names/sizes only',
         'joint_group_descriptors': {'1': 'Global mixed', '2': 'Europe-centered'},
         'notes': 'Ribbon direction compares model assignments, not transitions over time.',

@@ -6,6 +6,7 @@ All fit statistics are reconstructed from observations and fitted values.
 """
 from __future__ import annotations
 
+import os
 import argparse
 import hashlib
 import json
@@ -20,6 +21,7 @@ import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
 
 ROOT = Path(__file__).resolve().parents[1]
+CV = ROOT / os.environ.get("TRADE_CV_DIR", "runs/blocked_cv")
 MODELS = {
     "covariates_only": "Covariates only",
     "restricted_rc1": "Covariates + 1 common factor",
@@ -156,7 +158,7 @@ def dimension(N, T, M, P, rc, sizes=(), ranks=()):
     )
 
 
-def build_fit_tables(folder, writer, archived):
+def build_fit_tables(folder, writer):
     residual_path = locate(folder, "model_residuals_long.csv")
     raw = pd.read_csv(residual_path)
     check(
@@ -205,10 +207,8 @@ def build_fit_tables(folder, writer, archived):
     ranks = list(map(int, spec["r"]))
     check(
         int(spec["rc"]) == 1 and ranks == [1, 1] and int(spec["K"]) == 2,
-        "The analysis must use the selected K=2, rc=1, r=(1,1) specification",
+        "The paper tables require K=2, rc=1, r=(1,1) specification",
     )
-    if archived:
-        close(sizes.values, [20, 25], "archived displayed group sizes", 0)
     n, d0 = M * N * T, M * N
     dimensions = {
         "covariates_only": dimension(N, T, M, P, 0),
@@ -312,17 +312,18 @@ def build_fit_tables(folder, writer, archived):
             for i, (g, size) in enumerate(sizes.items())
         ]
     )
+    fixed = CV.name == "paper_cv"
     writer.table(
         "01_selected_structure",
         structure,
-        "Selected common and group factor structure",
+        "Fixed common and group factor structure" if fixed else "Selected common and group factor structure",
         {
             "group": "Group",
             "economies": "Economies",
             "group_rank": "Group rank",
             "common_rank": "Common rank",
         },
-        "Two economy folds crossed with five consecutive two-year blocks; 45 economies, 120 months, two sources. Group labels follow the archived display convention.",
+        "Two economy folds crossed with five consecutive two-year blocks; 45 economies, 120 months, two sources. Group labels follow ascending group size.",
     )
     writer.table(
         "02_fit_comparison",
@@ -360,7 +361,7 @@ def build_fit_tables(folder, writer, archived):
 
 
 def build_sample_tables(writer, membership):
-    audit_path = ROOT / "reference/audit/data_cv_audit.json"
+    audit_path = ROOT / "runs/reader/data_cv_audit.json"
     audit = read_json(audit_path)
     funnel = audit["sample_funnel"]
     stage_keys = [
@@ -376,7 +377,7 @@ def build_sample_tables(writer, membership):
         pd.DataFrame([{"stage": label, "economies": funnel[key]} for label, key in stage_keys]),
         "Sample construction",
         {"stage": "Stage", "economies": "Economies"},
-        "The official Mexico patch supplies 24 source-months. One complete economy (Lesotho) is excluded for a nonpositive amount. Counts are taken from the archived input audit.",
+        "The Mexico supplement supplies 24 source-months. One complete economy (Lesotho) is excluded for a nonpositive amount. Counts are taken from the new input audit.",
     )
     source_names = {
         "metals_72_83": "Metals",
@@ -452,7 +453,7 @@ def build_sample_tables(writer, membership):
         "covariate_REER_relative201001_log",
         "full_X_country_mean_sampleSD_standardization",
     ):
-        check(model_audit[flag], f"Archived variable-transformation audit failed: {flag}")
+        check(model_audit[flag], f"Variable-transformation audit failed: {flag}")
     variables = pd.DataFrame(
         [
             {
@@ -486,7 +487,7 @@ def build_sample_tables(writer, membership):
             "definition": "Definition",
             "transformation": "Transformation",
         },
-        "These are full-data definitions verified by the archived model-input audit. Held-out prediction uses training-only preprocessing; the held-out scatter subtracts the recorded training offset from both coordinates. No local seasonal adjustment or deflation is applied to import amounts.",
+        "These are full-data definitions verified by the model-input audit. Held-out prediction uses training-only preprocessing; the held-out scatter subtracts the recorded training offset from both coordinates. No local seasonal adjustment or deflation is applied to import amounts.",
         widths="p{2.3cm}p{5.4cm}p{6cm}",
     )
     return [audit_path, scope_path, roster_path]
@@ -507,7 +508,7 @@ def build_paper_tables(writer, membership, comparison):
         r"\noindent",
         r"\begin{minipage}[t]{0.34\linewidth}",
         r"\vspace{0pt}\centering\small",
-        r"\captionof{table}{Selected factor dimensions}",
+        r"\captionof{table}{Fixed factor dimensions}" if CV.name == "paper_cv" else r"\captionof{table}{Selected factor dimensions}",
         r"\label{tab:model_dimensions}",
         r"\begin{tabular}{lrr}",
         r"\toprule",
@@ -559,7 +560,7 @@ def standardize(values):
     return (values - values.mean()) / values.std(ddof=1)
 
 
-def build_factor_outputs(folder, writer, archived, appendices):
+def build_factor_outputs(folder, writer, appendices):
     factors_path = locate(folder, "factors_raw.csv")
     orientation_path = locate(folder, "factor_loading_orientation.json")
     factors = pd.read_csv(factors_path).sort_values("period")
@@ -626,30 +627,17 @@ def build_factor_outputs(folder, writer, archived, appendices):
             )
         )
     correlations = pd.DataFrame(rows)
-    if archived:
-        close(
-            correlations.level_correlation,
-            [0.680, 0.494],
-            "Archived rounded level correlations",
-            0.0005,
-        )
-        close(
-            correlations.trend_month_residual_correlation,
-            [0.841, 0.777],
-            "Archived rounded controlled correlations",
-            0.0005,
-        )
-        matched_path = locate(folder, "all_matched_oriented_series.csv", required=False)
-        if matched_path:
-            matched = pd.read_csv(matched_path).set_index("period").reindex(data.period)
-            for name in ["common_grouped"] + list(BENCHMARKS):
-                close(
-                    data[name].values,
-                    matched[name].values,
-                    f"Archived matched series: {name}",
-                    1e-10,
-                )
-            used.append(matched_path)
+    matched_path = locate(folder, "all_matched_oriented_series.csv", required=False)
+    if matched_path:
+        matched = pd.read_csv(matched_path).set_index("period").reindex(data.period)
+        for name in ["common_grouped"] + list(BENCHMARKS):
+            close(
+                data[name].values,
+                matched[name].values,
+                f"Matched series: {name}",
+                1e-10,
+            )
+        used.append(matched_path)
     writer.table(
         "09_common_factor_correlations",
         correlations,
@@ -731,10 +719,10 @@ def build_factor_outputs(folder, writer, archived, appendices):
     return correlations, used
 
 
-def build_profiles(folder, writer, membership, archived):
+def build_profiles(folder, writer, membership):
     path = locate(folder, "external_profiles_country.csv", required=False)
     if path is None:
-        path = ROOT / "reference/analysis/external_profiles_country.csv"
+        path = ROOT / "runs/reader/analysis/external_profiles_country.csv"
     profiles = pd.read_csv(path).drop(columns=["group", "name_zh"], errors="ignore")
     profiles = profiles.merge(membership, on="country", validate="one_to_one")
     check(len(profiles) == 45, "Profiles must cover all model economies")
@@ -764,16 +752,6 @@ def build_profiles(folder, writer, membership, archived):
                 )
             )
     summary = pd.DataFrame(rows)
-    if archived:
-        saved_path = locate(folder, "external_profiles_summary.csv", required=False)
-        if saved_path:
-            saved = pd.read_csv(saved_path).set_index(["group", "indicator"])
-            actual = summary.set_index(["group", "indicator"])
-            close(
-                actual[["mean", "median", "n_countries"]],
-                saved.reindex(actual.index)[["mean", "median", "n_countries"]],
-                "Country-profile reaggregation",
-            )
     writer.table(
         "10_group_external_profiles",
         summary,
@@ -786,7 +764,7 @@ def build_profiles(folder, writer, membership, archived):
             "n_countries": "Observed N",
             "n_total_countries": "Group N",
         },
-        "Country indicators are averaged over available 2010-2019 years before equal-weight averaging across economies. Missing countries are excluded separately per indicator. Europe denotes geography, not EU membership; G20 uses the archived 2010-2019 definition. Profiles are descriptive and do not determine the fitted groups.",
+        "Country indicators are averaged over available 2010-2019 years before equal-weight averaging across economies. Missing countries are excluded separately per indicator. Europe denotes geography, not EU membership; G20 uses the 2010-2019 definition. Profiles are descriptive and do not determine the fitted groups.",
         widths="rp{6cm}rrrr",
     )
     writer.data("external_profiles_country", profiles)
@@ -795,11 +773,11 @@ def build_profiles(folder, writer, membership, archived):
 
 def build_heldout(writer):
     """Use identical held-out cells and the same training offset on both axes."""
-    ranking_path = ROOT / "reference/blocked_cv/joint/cv_ranking.csv"
+    ranking_path = CV / "joint/cv_ranking.csv"
     ranking = pd.read_csv(ranking_path)
     winner = ranking.sort_values("cv").iloc[0]
-    check(int(winner.id) == 1, "Unexpected archived selected candidate")
-    path = ROOT / "reference/blocked_cv/joint/selected_validation_predictions.csv"
+    check(int(winner.id) == 1, "The paper figure requires candidate 1")
+    path = CV / "joint/selected_validation_predictions.csv"
     data = pd.read_csv(path).rename(
         columns={
             "observed_log": "truth",
@@ -855,9 +833,9 @@ def build_heldout(writer):
     writer.table(
         "11_heldout_prediction",
         pd.DataFrame(rows),
-        "Selected-model held-out prediction",
+        "Fixed-structure held-out prediction" if CV.name == "paper_cv" else "Selected-model held-out prediction",
         {"label": "Source", "n": "Held-out cells", "heldout_MSE": "Held-out MSE"},
-        "The same 10,800 source-economy-month cells are evaluated exactly once. Equal source weights reproduce the selected candidate's ten-mask consecutive two-year blocked CV score. Prediction is on the log-amount scale.",
+        "The same 10,800 source-economy-month cells are evaluated exactly once. Equal source weights reproduce the fitted specification's ten-mask consecutive two-year blocked CV score. Prediction is on the log-amount scale.",
     )
     return [ranking_path, path]
 
@@ -866,12 +844,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--input-dir",
-        default="reference/analysis",
+        default="runs/reader/analysis",
         help="Analysis directory, absolute or relative to package root; flat or data/results layout",
     )
     parser.add_argument(
         "--output-dir",
-        help="Destination, absolute or relative to package root; default output for archived inputs, INPUT/output for fresh exports",
+        help="Destination, absolute or relative to package root; default output/",
     )
     parser.add_argument(
         "--appendix-figures",
@@ -880,11 +858,10 @@ def main():
     )
     args = parser.parse_args()
     folder = root_path(args.input_dir)
-    archived = folder == (ROOT / "reference/analysis").resolve()
     out = (
         root_path(args.output_dir)
         if args.output_dir
-        else (ROOT / "output" if archived else folder / "output")
+        else ROOT / "output"
     )
     check(
         out != folder and not folder.is_relative_to(out),
@@ -893,7 +870,7 @@ def main():
     previous = out / "build_audit.json"
     if previous.is_file():
         previous_mode = read_json(previous).get("mode")
-        mode = "archived-reference" if archived else "fresh-analysis-exports"
+        mode = "fresh-analysis-exports"
         check(
             previous_mode == mode,
             "Use a separate --output-dir for fresh versus archived results to avoid mixed artifacts",
@@ -909,17 +886,16 @@ def main():
         }
     )
     writer = Writer(out)
-    membership, comparison, used = build_fit_tables(folder, writer, archived)
+    membership, comparison, used = build_fit_tables(folder, writer)
     build_paper_tables(writer, membership, comparison)
     used.extend(build_sample_tables(writer, membership))
-    correlations, paths = build_factor_outputs(folder, writer, archived, args.appendix_figures)
+    correlations, paths = build_factor_outputs(folder, writer, args.appendix_figures)
     used.extend(paths)
-    used.extend(build_profiles(folder, writer, membership, archived))
-    if archived:
-        used.extend(build_heldout(writer))
+    used.extend(build_profiles(folder, writer, membership))
+    used.extend(build_heldout(writer))
     audit = {
         "status": "passed",
-        "mode": "archived-reference" if archived else "fresh-analysis-exports",
+        "mode": "fresh-analysis-exports",
         "input_dir": str(folder),
         "output_dir": str(out),
         "models": list(MODELS),
@@ -929,17 +905,13 @@ def main():
         "n_model_cells": 10800,
         "mean_dimensions": dict(zip(comparison.model, comparison.mean_dimension.astype(int))),
         "correlations": correlations.to_dict("records"),
-        "heldout_artifacts_generated": archived,
+        "heldout_artifacts_generated": True,
         "checks": [
             "Residual identity, complete cell grid, identical responses across four models",
             "SSE/SST reconstructed; optional saved fit statistics agree",
             "Nominal dimensions 270, 478, 684, 802",
             "120-month external merge, orientation and OLS residual orthogonality",
-            (
-                "Archived rounded correlation checks"
-                if archived
-                else "Fresh factors used; archived numeric correlation targets not imposed"
-            ),
+            "Matched series checked against fresh exports and merged provider data",
             "Profile means reaggregated from country observations and current memberships",
         ],
         "inputs": [],

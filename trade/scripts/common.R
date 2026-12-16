@@ -20,7 +20,7 @@ output_dir <- function (root, relative) {
   if (!nzchar(relative) || grepl('(^[/\\]|^[A-Za-z]:)', relative) || '..' %in% strsplit(gsub('\\', '/', relative, fixed = TRUE), '/', fixed = TRUE)[[1]])
     stop('--out must be a package-relative directory under runs/.')
   relative <- gsub('\\', '/', relative, fixed = TRUE)
-  if (!startsWith(relative, 'runs/')) stop('--out must be under runs/. Reference files are read-only inputs.')
+  if (!startsWith(relative, 'runs/')) stop('--out must be under runs/. Provider files are read-only inputs.')
   path <- file.path(root, relative)
   dir.create(path, recursive = TRUE, showWarnings = FALSE)
   normalizePath(path, winslash = '/', mustWork = TRUE)
