@@ -61,14 +61,18 @@ To resume a stopped run, repeat the original command using the same output folde
 
 ## 4. Reproduce the empirical application
 
-The third-party data and saved empirical fits are held in a separate local archive. Extract its contents under `trade/`. With the archive beside the repository, use
+Download [`trade_inputs_local_20261215.zip`](https://github.com/XingyanXu0710/MultiSourcePanel/releases/download/trade-20261215/trade_inputs_local_20261215.zip) from the [private release](https://github.com/XingyanXu0710/MultiSourcePanel/releases/tag/trade-20261215) and put it beside `run.R`. The source ZIP alone contains the code and simulation records. The release asset supplies the empirical inputs and saved estimates. See the [data preparation guide](trade/data/README.md) ([中文版](trade/data/README_CN.md)) for the file layout and checks.
+
+From the repository root, run
 
 ```sh
 python -m pip install -r trade/requirements.txt
-python -m zipfile -e ../trade_inputs_local_20261215.zip trade
+python -m zipfile -e trade_inputs_local_20261215.zip trade
 python trade/reproduce.py verify
 python trade/reproduce.py tables
 ```
+
+Skip extraction if the inputs already pass verification. Keep the data private and check the providers' terms before sharing the archive or changing repository visibility.
 
 The tables and figures appear in `trade/output/tables/` and `trade/output/figures/`. To use a particular Python interpreter with the R entry point, set `MULTISOURCE_PYTHON` to its executable path.
 
