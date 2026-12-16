@@ -41,5 +41,12 @@ code_hash <- function (name) {
   hashes <- vapply(ff, function (p) digest::digest(readBin(p, 'raw', n = file.info(p)$size), algo = 'sha256', serialize = FALSE), character(1))
   hashes
 }
-frozen_catalog <- function () readRDS(file.path(pkg, 'reference/blocked_cv/catalog.rds'))
+grouped_catalog <- function () {
+  defs <- new.env(parent = globalenv())
+  sys.source(file.path(pkg, 'engine/baseline_code/fit_bundle.R'), envir = defs)
+  grid <- Filter(function (z) z$K >= 2L, defs$catalog_make())
+  stopifnot(identical(vapply(grid, function (z) z$id, integer(1)), 1:609),
+    grid[[1]]$K == 2L, grid[[1]]$rc == 1L, identical(grid[[1]]$r, c(1L, 1L)))
+  grid
+}
 block_signature <- function (input, name) digest::digest(list(input = input, code = code_hash(name)), algo = 'sha256')

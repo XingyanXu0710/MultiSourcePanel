@@ -3,7 +3,7 @@
 # Export selected held-out predictions without optimization or compilation.
 script <- sub('^--file=', '', grep('^--file=', commandArgs(FALSE), value = TRUE)[1])
 source(file.path(dirname(script), 'common.R'))
-opt <- read_options(list(input = 'reference/blocked_cv', out = 'runs/blocked_cv_export', source = 'all'))
+opt <- read_options(list(input = 'runs/blocked_cv', out = 'runs/blocked_cv_export', source = 'all'))
 inputroot <- safe_relative(opt$input); out <- block_output(opt$out)
 names_to_run <- if (opt$source == 'all') source_names else opt$source
 for (name in names_to_run) {

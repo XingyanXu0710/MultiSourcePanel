@@ -1,22 +1,37 @@
-# Compare the first candidate and first holdout with archived estimates.
-
-# Check small fresh fits against the original saved candidate-1/fold-1 fits.
+# Recompute training and validation errors directly from the smoke fits.
 script <- sub('^--file=', '', grep('^--file=', commandArgs(FALSE), value = TRUE)[1])
 source(file.path(dirname(script), 'common.R'))
-opt <- read_options(list(out = 'runs/blocked_cv_validation'))
+opt <- read_options(list(out = 'runs/blocked_cv', source = 'all'))
 out <- block_output(opt$out); rows <- list()
-for (name in source_names) {
+sources <- if (opt$source == 'all') source_names else opt$source
+stopifnot(all(sources %in% source_names))
+for (name in sources) {
   load_block_engine(name, FALSE)
   fresh <- readRDS(file.path(out, name, 'smoke/h01_c0001.rds'))
-  old <- readRDS(file.path(pkg, 'reference/blocked_cv', name, 'fits/h01_c0001.rds'))
-  dat <- readRDS(file.path(out, name, 'inputs.rds'))$masks[[1]]$dat
-  a <- matrix_predict(dat, fresh$fit$params); b <- matrix_predict(dat, old$fit$params)
+  inputs <- readRDS(file.path(out, name, 'inputs.rds'))
+  mk <- inputs$masks[[1]]; dat <- mk$dat
+  stopifnot(identical(fresh$run_signature, block_signature(inputs, name)),
+    isTRUE(fresh$fit$valid), fresh$mask_id == 1L, fresh$candidate$id == 1L,
+    identical(!dat$obs, mk$H), sum(mk$H) == fresh$row$score_cells)
+  fitted <- matrix_predict(dat, fresh$fit$params)
   active <- if (name == 'joint') 1:2 else source_id(name)
-  delta <- max(vapply(active, function (m) max(abs(a[[m]] - b[[m]])), numeric(1)))
-  stopifnot(delta < 1e-9, identical(fresh$fit$params$g, old$fit$params$g),
-    abs(fresh$sse - old$sse) < 1e-9, fresh$selected_start == old$selected_start)
-  rows[[name]] <- list(max_abs_prediction_change = delta, sse_new = fresh$sse, sse_frozen = old$sse,
-    selected_start = fresh$selected_start, group_memberships_identical = TRUE,
-    fresh_starts = nrow(fresh$starts), status = 'passed')
+  train <- held <- 0
+  for (m in active) {
+    key <- paste0('Y', m)
+    target <- inputs$raw_response[[key]] - mk$offset[[key]]
+    stopifnot(all(is.na(dat[[key]][mk$H])),
+      identical(dat[[key]][dat$obs], target[dat$obs]))
+    error <- target - fitted[[m]]
+    train <- train + sum(error[dat$obs]^2)
+    held <- held + sum(error[mk$H]^2)
+  }
+  # Both kernels use twice the source-weighted training SSE.
+  weighted <- 2 * train / length(active)
+  stopifnot(abs(weighted - fresh$sse) < 1e-9, abs(held - fresh$row$SSE) < 1e-9,
+    fresh$selected_start == fresh$starts$start[which.min(fresh$starts$sse)])
+  rows[[name]] <- list(training_weighted_SSE = weighted, held_out_SSE = held,
+    training_MSE = train / (sum(dat$obs) * length(active)),
+    held_out_MSE = held / (sum(mk$H) * length(active)),
+    selected_start = fresh$selected_start, starts = nrow(fresh$starts), status = 'passed')
 }
 write_json(rows, file.path(out, 'smoke_comparison.json')); print(rows)

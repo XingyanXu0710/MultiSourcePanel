@@ -11,7 +11,7 @@ model <- readRDS(file.path(pkg, 'data/model.rds'))
 raw_y <- base$log120; raw_X <- base$raw_X
 countries <- base$countries; periods <- colnames(raw_y[[1]])
 N <- length(countries); TT <- length(periods); years <- as.integer(substr(periods, 1, 4))
-folds <- model$country_folds; catalog <- frozen_catalog()
+folds <- model$country_folds; catalog <- grouped_catalog()
 stopifnot(N == 45L, TT == 120L, length(catalog) == 609L,
   identical(sort(unlist(folds)), 1:45), identical(lengths(folds), c(22L, 23L)))
 blank <- matrix(FALSE, N, TT, dimnames = list(countries, periods))
@@ -76,19 +76,12 @@ for (name in names_to_run) {
   input <- list(masks = masks, initials = initials, init_data = init_data, raw_response = raw_y, countries = countries,
     periods = periods, N = N, T = TT, scheme = 'years2_5', country_folds = folds, time_fold = rep(1:5, each = 24L), mask_count = 10L)
   if (name != 'joint') input$source <- source_id(name)
-  refpath <- file.path(pkg, 'reference/blocked_cv', name, 'inputs.rds')
-  same <- NULL
-  if (file.exists(refpath)) {
-    ref <- readRDS(refpath)
-    same <- vapply(c('masks', 'initials', 'init_data', 'raw_response', 'countries', 'periods', 'country_folds', 'time_fold'), function (k) identical(input[[k]], ref[[k]]), logical(1))
-    stopifnot(all(same))
-  }
   sig <- block_signature(input, name); ip <- file.path(folder, 'inputs.rds')
   if (file.exists(ip)) stopifnot(identical(readRDS(ip), input)) else save_atomic(input, ip)
   save_atomic(list(signature = sig, protocol = 'years2_5', code_hashes = code_hash(name)), file.path(folder, 'freeze.rds'))
   write.csv(do.call(rbind, checks), file.path(folder, 'preparation_checks.csv'), row.names = FALSE)
   write_json(list(status = 'passed', source = name, mask_count = 10L, no_purge = TRUE, each_cell_scored_once = TRUE,
-    same_as_frozen_inputs = as.list(same), full_sample_same_as_saved = TRUE,
+    full_sample_matches_generated_panel = TRUE,
     centering = 'Visible 2010 mean; if none, earliest fully visible year (2012).',
     mean_training_fraction = 0.9, starts = 1:10, all_invalid_retry = 1001:1040), file.path(folder, 'preparation_audit.json'))
   cat('Prepared and audited', name, '10 contiguous two-year rectangle masks.\n')

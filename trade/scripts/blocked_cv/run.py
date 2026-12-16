@@ -15,17 +15,28 @@ ROOT = HERE.parent.parent
 SOURCES = ('joint', 'metals', 'machinery')
 
 
-def score(folder, source, output=None, audit=False):
+def score(folder, source, output=None, audit=False, paper=False):
     output = folder if output is None else output
+    if audit:
+        reference = pd.read_csv(folder / 'cv_ranking.csv')
+        paper = len(reference) == 1 and 'scope' in reference and reference.scope.iloc[0] == 'fixed_structure'
+        if 'scope' in reference and not reference.scope.eq(
+            'fixed_structure' if paper else 'full_grouped_grid'
+        ).all():
+            raise RuntimeError(f'{source}: inconsistent selection scope in ranking')
     files = sorted((folder / 'fits').glob('h*_c*.csv'))
-    if len(files) != 6090:
+    n_candidates = 1 if paper else 609
+    if len(files) != 10 * n_candidates:
         raise RuntimeError(
-            f'{source}: {len(files)} of 6090 fits; incomplete grid cannot select a winner.'
+            f'{source}: expected {10 * n_candidates} fold fits, found {len(files)}. '
+            'Use a separate run directory for the published structure and the full grid.'
         )
     df = pd.concat([pd.read_csv(p) for p in files], ignore_index=True)
+    if len(df) != len(files) or not df.groupby('id').score_cells.sum().eq(5400).all():
+        raise RuntimeError(f'{source}: incomplete validation coverage')
     assert not df[['id', 'mask_id']].duplicated().any()
     assert df.groupby('id').mask_id.nunique().eq(10).all()
-    assert set(df.id) == set(range(1, 610)) and set(df.mask_id) == set(range(1, 11))
+    assert set(df.id) == set(range(1, n_candidates + 1)) and set(df.mask_id) == set(range(1, 11))
     rows = []
     for cid, z in df.groupby('id'):
         f = z.iloc[0]
@@ -55,25 +66,33 @@ def score(folder, source, output=None, audit=False):
         else ['cv', 'K', 'rc', 'sum_r', 'id']
     )
     rank = pd.DataFrame(rows).sort_values(order).reset_index(drop=True)
+    if not np.isfinite(rank.cv.min()):
+        raise RuntimeError(f'{source}: no candidate scored all ten folds successfully')
     rank['rank'] = rank.index + 1
     rank['delta_cv'] = rank.cv - rank.cv.min()
+    rank['scope'] = 'fixed_structure' if paper else 'full_grouped_grid'
     output.mkdir(parents=True, exist_ok=True)
     rank.to_csv(output / 'cv_ranking.csv', index=False)
     df.to_csv(output / 'cv_masks.csv', index=False)
     summary = dict(
         source=source,
         method='years2_5',
-        candidates=609,
+        candidates=n_candidates,
         training_fits=len(df),
-        winner=rank.iloc[0].to_dict(),
+        selection_performed=not paper,
         all_masks_valid=bool(df.valid.all()),
     )
+    summary['fixed_structure' if paper else 'winner'] = rank.iloc[0].to_dict()
     if audit:
-        reference = pd.read_csv(folder / 'cv_ranking.csv').set_index('id').sort_index()
+        reference = reference.set_index('id').sort_index()
         computed = rank.set_index('id').sort_index()
-        assert reference.index.equals(computed.index)
-        assert np.allclose(reference.cv, computed.cv, rtol=1e-12, atol=1e-13)
-        assert int(reference.sort_values('rank').index[0]) == int(rank.iloc[0].id)
+        fields = ['K', 'rc', 'r_label']
+        if not reference[fields].equals(computed[fields]) or not np.allclose(
+            reference.cv, computed.cv, rtol=1e-12, atol=1e-13
+        ):
+            raise RuntimeError(f'{source}: candidate identities or scores differ from the ranking')
+        if int(reference.sort_values('rank').index[0]) != int(rank.iloc[0].id):
+            raise RuntimeError(f'{source}: top candidate mismatch')
         finite = np.isfinite(reference.cv) & np.isfinite(computed.cv)
         summary.update(
             status='passed',
@@ -81,7 +100,7 @@ def score(folder, source, output=None, audit=False):
             max_abs_cv_difference=float(
                 np.max(np.abs(reference.cv[finite] - computed.cv[finite]))
             ),
-            frozen_inputs_unmodified=True,
+            input_scores_unmodified=True,
         )
     (output / 'summary.json').write_text(json.dumps(summary, indent=2), encoding='utf-8')
     print(source, rank.head(5).to_string(index=False), sep='\n', flush=True)
@@ -91,17 +110,20 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument(
         '--stage',
-        choices=['prepare', 'all', 'train', 'score', 'audit', 'export', 'refit', 'smoke'],
+        choices=['prepare', 'all', 'paper', 'train', 'score', 'audit', 'export', 'refit', 'smoke'],
+        help='all searches all 609 grouped structures, paper evaluates the published structure only.',
         default='prepare',
     )
     p.add_argument('--source', choices=[*SOURCES, 'all'], default='all')
-    p.add_argument('--out', default='runs/blocked_cv')
+    p.add_argument('--out')
     p.add_argument(
-        '--input', default='reference/blocked_cv', help='Read-only input for export/refit.'
+        '--input', default='runs/blocked_cv', help='Input for audit, prediction export or refitting.'
     )
     p.add_argument('--workers', type=int, default=1)
     p.add_argument('--rscript', default=os.environ.get('RSCRIPT') or shutil.which('Rscript'))
     a = p.parse_args()
+    if not a.out:
+        a.out = 'runs/cv_audit' if a.stage == 'audit' else 'runs/blocked_cv'
     if a.workers < 1:
         p.error('--workers must be positive')
     output = Path(a.out)
@@ -124,10 +146,21 @@ def main():
         print('Running:', subprocess.list2cmdline(cmd), flush=True)
         subprocess.run(cmd, cwd=ROOT, env=env, check=True)
 
-    if a.stage in ('prepare', 'all', 'smoke'):
+    paper = a.stage == 'paper'
+    if paper:
+        a.workers = min(a.workers, 10)
+        print('Fixed structure K=2, rc=1, r=(1,1). No structure selection.', flush=True)
+        for name in sources:
+            fits = ROOT / output / name / 'fits'
+            if any(not f.name.endswith('_c0001.csv') for f in fits.glob('h*_c*.csv')):
+                p.error('Choose a separate --out folder for the fixed-structure run.')
+    if a.stage in ('prepare', 'all', 'paper', 'smoke'):
         r('prepare.R', '--out', a.out, '--source', a.source)
-    if a.stage in ('train', 'all', 'smoke'):
+    if a.stage in ('train', 'all', 'paper', 'smoke'):
         for source in sources:
+            if a.workers == 1 and a.stage != 'smoke':
+                r('worker.R', '--out', a.out, '--source', source, '--grid', 'paper' if paper else 'all')
+                continue
             # Serial first job compiles the shared cache and also validates the worker.
             r(
                 'worker.R',
@@ -164,6 +197,8 @@ def main():
                         str(a.workers),
                         '--smoke',
                         'false',
+                        '--grid',
+                        'paper' if paper else 'all',
                     ]
                     proc = subprocess.Popen(
                         cmd,
@@ -188,9 +223,9 @@ def main():
                     if proc.poll() is None:
                         proc.terminate()
                     stream.close()
-    if a.stage in ('all', 'score'):
+    if a.stage in ('all', 'paper', 'score'):
         for source in sources:
-            score(ROOT / output / source, source)
+            score(ROOT / output / source, source, paper=paper)
     if a.stage == 'audit':
         inp = Path(a.input)
         if inp.is_absolute() or '..' in inp.parts:

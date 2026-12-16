@@ -2,19 +2,27 @@
 
 script <- sub('^--file=', '', grep('^--file=', commandArgs(FALSE), value = TRUE)[1])
 source(file.path(dirname(script), 'common.R'))
-opt <- read_options(list(out = 'runs/blocked_cv', source = 'joint', worker = '1', workers = '1', smoke = 'false'))
+opt <- read_options(list(out = 'runs/blocked_cv', source = 'joint', worker = '1', workers = '1', smoke = 'false', grid = 'all'))
 name <- opt$source; stopifnot(name %in% source_names)
 out <- block_output(opt$out); folder <- file.path(out, name)
 load_block_engine(name, TRUE, file.path(out, paste0('build_cache_', if (name == 'joint') 'joint' else 'single')))
 input <- readRDS(file.path(folder, 'inputs.rds')); catalog <- readRDS(file.path(out, 'catalog.rds'))
 signature <- block_signature(input, name); stopifnot(identical(signature, readRDS(file.path(folder, 'freeze.rds'))$signature))
 worker <- as.integer(opt$worker); workers <- as.integer(opt$workers); smoke <- identical(opt$smoke, 'true')
-jobs <- if (smoke) 1L else seq_len(length(catalog) * length(input$masks))
+stopifnot(opt$grid %in% c('all', 'paper'))
+nc <- if (opt$grid == 'paper') 1L else length(catalog)
+jobs <- if (smoke) 1L else seq_len(nc * length(input$masks))
 jobs <- jobs[jobs %% workers == worker %% workers]
 for (job in jobs) {
   h <- (job - 1L) %% 10L + 1L; id <- (job - 1L) %/% 10L + 1L; cand <- catalog[[id]]
   path <- file.path(folder, if (smoke) 'smoke' else 'fits', sprintf('h%02d_c%04d.rds', h, id))
-  if (file.exists(path)) { stopifnot(identical(readRDS(path)$run_signature, signature)); next }
+  if (file.exists(path)) {
+    cached <- readRDS(path)
+    stopifnot(identical(cached$run_signature, signature))
+    csv <- sub('[.]rds$', '.csv', path)
+    if (!file.exists(csv)) write.csv(cached$row, csv, row.names = FALSE)
+    next
+  }
   mk <- input$masks[[h]]; dat <- mk$dat; ini <- input$initials[[h]][[as.character(cand$K)]]
   t0 <- proc.time()[3]
   ans <- tryCatch(if (name == 'joint') matrix_fit_bundle(dat, cand, 1:10, ini, input$init_data[[h]], allow_retry = TRUE)
