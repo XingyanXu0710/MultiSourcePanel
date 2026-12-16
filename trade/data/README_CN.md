@@ -1,45 +1,59 @@
-# 月度进口数据准备与复现
+# 实证数据准备
 
-[English](README.md) · [实证流程](../README.md) · [项目主页](../../README.md)
+[English](README.md) · [49 份文件的下载链接、存放路径和 SHA-256 校验值](sources.json) · [运行说明](../README.md)
 
-本页的命令都在含有 `run.R` 的仓库根目录运行。模拟实验不需要实证数据包。
+请按各提供方的要求自行下载原始数据。程序在本地生成处理后的面板、分组、估计结果和图表。仅估计模型需准备前 27 份文件，完整复现实证部分需准备全部 49 份文件。无需向作者索取中间数据或估计结果。
 
-## 1. 下载数据
+## 一、查看下载清单
 
-登录有权访问本私有仓库的 GitHub 账号，在 [Releases](https://github.com/XingyanXu0710/MultiSourcePanel/releases/tag/trade-20261215) 的 **Assets** 下下载 [`trade_inputs_local_20261215.zip`](https://github.com/XingyanXu0710/MultiSourcePanel/releases/download/trade-20261215/trade_inputs_local_20261215.zip)，放在 `run.R` 旁边。GitHub 的 **Source code** 压缩包只包含代码和版本库中的文件，需另外下载此附件。
-
-压缩包大小为 37,587,722 字节，SHA-256 校验值为 `1cec15bda252db587022122f7ebc4a18f3f52211311a5a9a8bbd28bc62908f23`。
-
-## 2. 解压并校验
+在仓库根目录运行以下命令。需要安装 R、适用于 Rcpp 的 C++ 编译工具和 Python 3.10 或更高版本。
 
 ```sh
-python -m zipfile -e trade_inputs_local_20261215.zip trade
-python trade/reproduce.py verify
-```
-
-如果校验已通过，可跳过解压。正常输出为 `Verified 18448 packaged source/reference/data files.`。校验清单应位于 `trade/artifact_checksums.json`。若校验失败，请确认解压时没有多套一层文件夹，并检查代码版本与附件是否配套。
-
-| 相对于 `trade/` 的本地路径 | 内容 |
-| --- | --- |
-| `data/upstream/` | Trade Map 分章工作簿、UN Comtrade 补充数据、GDP 和 REER |
-| [`data/raw/`](raw/README.md) | 155 个经济体的月度面板、覆盖率筛选记录和核查结果 |
-| `data/base45.rds`、`data/model.rds` | 估计面板、协变量、响应变量与交叉验证分折 |
-| `data/external/`、`analysis_extensions/` | 经济指标及外部参照序列 |
-| `reference/` | 双源及单源拟合结果、交叉验证评分与分析数据 |
-
-## 3. 复现论文结果
-
-```sh
+Rscript --vanilla trade/scripts/install_dependencies.R
 python -m pip install -r trade/requirements.txt
-python trade/reproduce.py sample
-python trade/reproduce.py cv-audit
-python trade/reproduce.py tables
+Rscript --vanilla run.R --task trade-sources
 ```
 
-样本筛选从 100 个合格经济体中保留 45 个。两类产品各有 120 个月，共 10,800 个观测。交叉验证核查涵盖双源模型和两个单源模型，每个模型有 609 种候选结构、10 折。双源模型选出两组，分别含 20 和 25 个经济体，共同因子和各组因子维数均为 1。
+下文的**文件路径均相对于 `trade/`**，目录不存在时自行新建。清单逐项列出了目标路径和对应网址。保留原始文件格式和内容，避免用 Excel 打开后另存。
 
-表格与图片分别输出到 `trade/output/tables/` 和 `trade/output/figures/`。这些命令使用已保存的估计结果。如需从上游文件重建面板或重新拟合，见[估计说明](../README.md#3-estimate-the-models)。
+## 二、获取进口额和协变量
 
-## 4. 使用范围
+| 数据 | 获取方式和目标位置 |
+| --- | --- |
+| [ITC Trade Map](https://www.trademap.org/)（13 份） | 选择进口、全部报告经济体、伙伴为世界、直接报告、按月、美元、2010 年 1 月至 2020 年 12 月。按 HS 两位章号 72–76、78–85 分别导出 Excel，跳过 77。参照 [HS 85 查询](https://www.trademap.org/en/goods/time-series/imports/c/000/c/000/p/85/byCountry/month/201001-202012/direct/values/USD/table)，保存为 `data/upstream/trademap/raw/trademap_HS85_original.xlsx`，其余章号同理。需要前 6 列为标识、月份列如 `201001 (USD Thousand)` 的版本。程序将千美元换算成美元，只使用 2010–2019 年。 |
+| [UN Comtrade](https://comtradeapi.un.org/public/v1/preview/C/M/HS?reporterCode=484&period=201901&partnerCode=0&partner2Code=0&cmdCode=AG2&flowCode=M&customsCode=C00&motCode=0&maxRecords=500&includeDesc=true)（12 份） | 依次打开清单中 2019 年各月的墨西哥进口查询，完整保存为 `data/upstream/mexico/raw/mexico_AG2_YYYYMM.json`。程序使用 `primaryValue` 补齐缺失值，保留已有的贸易记录。 |
+| [Penn World Table 10.01](https://doi.org/10.34894/QT5BCC) | [下载工作簿](https://dataverse.nl/api/access/datafile/354095)至 `data/upstream/source_snapshots/pwt1001.xlsx`。使用 `Data` 表中 `rgdpna`，全年各月沿用当年值。 |
+| [Bruegel REER](https://www.bruegel.org/publications/datasets/real-effective-exchange-rates-for-178-countries-a-new-database) | 从 [2026 年 11 月 19 日版 ZIP](https://www.bruegel.org/sites/default/files/2026-11/REER_database_ver19Nov2026.zip) 中解压 `REER_database_ver19Nov2026.xls` 至 `data/upstream/source_snapshots/`，使用 `REER_MONTHLY_120` 表。 |
 
-本附件保留论文所用的数据版本。详见[来源和变量定义](../README.md#data-sources)。请将压缩包和解压后的数据保留在私有环境中。分享数据、新增仓库读者或公开仓库前请核实各提供方的授权，并在公开前移除受限附件。
+贸易数据的研究下载日期为 2026 年 11 月 21 日。可先在仓库根目录运行 `Rscript --vanilla run.R --task trade-panel`。程序从 155 个报告经济体中筛得 101 个完整样本，其中 100 个经济体在两类产品的每个月都有正进口额。按各类累计进口额从高到低取覆盖至少 95% 的最小集合，分别得到 44 和 39 个经济体，并集为 45 个经济体。具体检查记录见 `runs/reader/data_cv_audit.json`。`data/raw/` 下的面板和 `data/model.rds` 等由程序生成。
+
+## 三、获取外部指标
+
+所有外部指标均用于估计后的比较。按 [清单](sources.json) 中的链接下载以下 22 份文件，或在仓库根目录运行 `python trade/scripts/reader_external.py --download`，从提供方获取本地缺失的外部文件。该命令不下载第二节的 27 份文件。
+
+以下 4 份文件放在 `data/upstream/economic_factors/` 下。
+
+- [CPB 全球贸易监测](https://www.cpb.nl/system/files/cpbmedia/cpb-world-trade-monitor-september-2025.xlsx) 2025 年 9 月版放在 `cpb/cpb-world-trade-monitor-september-2025.xlsx`，使用 `trade_out` 中的美元计价季调世界贸易价格指数 `tgz_w1_pdmi_sn`。如官网历史链接不可用，可核对[研究使用的工作簿镜像](https://janmarvin.github.io/openxlsx-data/cpb-world-trade-monitor-september-2025.xlsx)及清单中的校验值。
+- [世界银行大宗商品价格](https://www.worldbank.org/en/research/commodity-markets) 2026 年 11 月版放在 `prices_fx/CMO-Historical-Data-Monthly.xlsx`，使用 `Monthly Indices` 中的金属与矿物价格指数。
+- [Eurostat 制造业生产指数](https://ec.europa.eu/eurostat/databrowser/view/sts_inpr_m/default/table?lang=en) 选 `M/PRD/C/I21/EA19`，将 CA、SCA 两份 JSON 分别保存为 `europe/eurostat_ea19_manufacturing_ca.json` 和 `europe/eurostat_ea19_manufacturing_sca.json`。研究使用 2026 年 11 月 19 日更新版本。
+
+以下 18 份文件放在 `analysis_extensions/external_profiles_20261126/` 下。
+
+- 世界银行 WDI 的 8 项指标各下载观测值和元数据两份 JSON，依清单保存在 `wdi/raw/`。研究使用 2026 年 11 月 11 日更新版本。
+- OECD TiVA 2023 年版的全行业出口国外增加值占比保存为 `gvc/raw_gvc.csv`。
+- OECD 2010–2019 年粗钢产能的带标签 CSV 保存为 `steel/raw/oecd_steel_2010_2019.csv`。
+
+## 四、核验并运行
+
+回到仓库根目录运行以下命令。
+
+```sh
+Rscript --vanilla run.R --task trade-verify
+Rscript --vanilla run.R --task trade-all --workers 4
+```
+
+核验程序会列出缺失文件及校验值不同的文件。如要求逐字节相同，运行 `python trade/reproduce.py verify --strict`。提供方修订历史数据或导出文件元数据都可能改变校验值。请先核对版本、单位和样本。
+
+完整运行将对联合与两个单源模型各执行 609 个候选结构的十折交叉验证，重新拟合并生成图表。结果见 `runs/blocked_cv/`、`output/tables/` 和 `output/figures/`。中断后使用相同的代码、数据和命令即可续算。更换版本时请换用干净目录。
+
+若只想快速检验论文给定的结构，使用 `Rscript --vanilla run.R --task trade-paper --workers 4`，结果在 `output/fixed/`。此命令不进行结构选择。已有本地拟合结果时，使用 `Rscript --vanilla run.R --task trade-tables` 重新生成上次分析的图表。

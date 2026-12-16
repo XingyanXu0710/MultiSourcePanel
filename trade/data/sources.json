@@ -1,0 +1,247 @@
+[
+  {
+    "path": "data/upstream/trademap/raw/trademap_HS72_original.xlsx",
+    "url": "https://www.trademap.org/en/goods/time-series/imports/c/000/c/000/p/72/byCountry/month/201001-202012/direct/values/USD/table",
+    "sha256": "cf0a4c1dbbd4dd858e3826a1c0ce0a545e524b71f919de14564fe55f2306b62a"
+  },
+  {
+    "path": "data/upstream/trademap/raw/trademap_HS73_original.xlsx",
+    "url": "https://www.trademap.org/en/goods/time-series/imports/c/000/c/000/p/73/byCountry/month/201001-202012/direct/values/USD/table",
+    "sha256": "1b177f16e9dcfe885157799861777c28e0542cb772cfe468af68fa5b0b563636"
+  },
+  {
+    "path": "data/upstream/trademap/raw/trademap_HS74_original.xlsx",
+    "url": "https://www.trademap.org/en/goods/time-series/imports/c/000/c/000/p/74/byCountry/month/201001-202012/direct/values/USD/table",
+    "sha256": "ae6f58d2dc24bfab360188bb2e3a384f5f01aedb9e5e60923ffabeea906e267f"
+  },
+  {
+    "path": "data/upstream/trademap/raw/trademap_HS75_original.xlsx",
+    "url": "https://www.trademap.org/en/goods/time-series/imports/c/000/c/000/p/75/byCountry/month/201001-202012/direct/values/USD/table",
+    "sha256": "ba4f73bfcccfb7bc47a42cc27fec591f870cab955da27ceeaf4fcead9c227c35"
+  },
+  {
+    "path": "data/upstream/trademap/raw/trademap_HS76_original.xlsx",
+    "url": "https://www.trademap.org/en/goods/time-series/imports/c/000/c/000/p/76/byCountry/month/201001-202012/direct/values/USD/table",
+    "sha256": "69d5da9bc04eceb4eeb681858a68845b6f704a3420d46230071fa0b66b1fcf11"
+  },
+  {
+    "path": "data/upstream/trademap/raw/trademap_HS78_original.xlsx",
+    "url": "https://www.trademap.org/en/goods/time-series/imports/c/000/c/000/p/78/byCountry/month/201001-202012/direct/values/USD/table",
+    "sha256": "b042ef7cf4941a2057f2ebc0d8c2bf5b87e251eba03714f66214da67fbb332da"
+  },
+  {
+    "path": "data/upstream/trademap/raw/trademap_HS79_original.xlsx",
+    "url": "https://www.trademap.org/en/goods/time-series/imports/c/000/c/000/p/79/byCountry/month/201001-202012/direct/values/USD/table",
+    "sha256": "8a169d713d92700ccd202dca5c112a247c075eed31f33128eb5c66dc52502711"
+  },
+  {
+    "path": "data/upstream/trademap/raw/trademap_HS80_original.xlsx",
+    "url": "https://www.trademap.org/en/goods/time-series/imports/c/000/c/000/p/80/byCountry/month/201001-202012/direct/values/USD/table",
+    "sha256": "3b8f65dccfc1c90ad7fd5866144618c1ce29d76e128ecc4a8658c9e09a447557"
+  },
+  {
+    "path": "data/upstream/trademap/raw/trademap_HS81_original.xlsx",
+    "url": "https://www.trademap.org/en/goods/time-series/imports/c/000/c/000/p/81/byCountry/month/201001-202012/direct/values/USD/table",
+    "sha256": "487452163344cd4debbb6f3d4da7c24deccd2ec09e0f503fc8ae6b4dfb05cba6"
+  },
+  {
+    "path": "data/upstream/trademap/raw/trademap_HS82_original.xlsx",
+    "url": "https://www.trademap.org/en/goods/time-series/imports/c/000/c/000/p/82/byCountry/month/201001-202012/direct/values/USD/table",
+    "sha256": "3cd97fe120f57b922a5a9349125445754cea5c85b4072e7629b380bcea82f274"
+  },
+  {
+    "path": "data/upstream/trademap/raw/trademap_HS83_original.xlsx",
+    "url": "https://www.trademap.org/en/goods/time-series/imports/c/000/c/000/p/83/byCountry/month/201001-202012/direct/values/USD/table",
+    "sha256": "25b44428445f19eb7c6d8356b2640d085c3f63e16e9ee7cfa7bca9b37e78ab44"
+  },
+  {
+    "path": "data/upstream/trademap/raw/trademap_HS84_original.xlsx",
+    "url": "https://www.trademap.org/en/goods/time-series/imports/c/000/c/000/p/84/byCountry/month/201001-202012/direct/values/USD/table",
+    "sha256": "65e898369213eb5303684aa2ab3589cd59b00008eef9f4bccd8be4866d34e9f1"
+  },
+  {
+    "path": "data/upstream/trademap/raw/trademap_HS85_original.xlsx",
+    "url": "https://www.trademap.org/en/goods/time-series/imports/c/000/c/000/p/85/byCountry/month/201001-202012/direct/values/USD/table",
+    "sha256": "af3305fca5409d74412de486eae89674e40db3b027489e98b5ec0861271b80b4"
+  },
+  {
+    "path": "data/upstream/mexico/raw/mexico_AG2_201901.json",
+    "url": "https://comtradeapi.un.org/public/v1/preview/C/M/HS?reporterCode=484&period=201901&partnerCode=0&partner2Code=0&cmdCode=AG2&flowCode=M&customsCode=C00&motCode=0&maxRecords=500&includeDesc=true",
+    "sha256": "d04da246ee257d88f66dbf9f8a58e323bf1fb5262f3c8ef960c97d603e1f5216"
+  },
+  {
+    "path": "data/upstream/mexico/raw/mexico_AG2_201902.json",
+    "url": "https://comtradeapi.un.org/public/v1/preview/C/M/HS?reporterCode=484&period=201902&partnerCode=0&partner2Code=0&cmdCode=AG2&flowCode=M&customsCode=C00&motCode=0&maxRecords=500&includeDesc=true",
+    "sha256": "137a5027ace0434fa0cddcdeb92b481a06aa3070a5c0dc0ae3be7a4df19e3166"
+  },
+  {
+    "path": "data/upstream/mexico/raw/mexico_AG2_201903.json",
+    "url": "https://comtradeapi.un.org/public/v1/preview/C/M/HS?reporterCode=484&period=201903&partnerCode=0&partner2Code=0&cmdCode=AG2&flowCode=M&customsCode=C00&motCode=0&maxRecords=500&includeDesc=true",
+    "sha256": "2c2a2e8c00c6a52ef995226f24b388c4c62d0751df9d737c0b286aaa8c694dd6"
+  },
+  {
+    "path": "data/upstream/mexico/raw/mexico_AG2_201904.json",
+    "url": "https://comtradeapi.un.org/public/v1/preview/C/M/HS?reporterCode=484&period=201904&partnerCode=0&partner2Code=0&cmdCode=AG2&flowCode=M&customsCode=C00&motCode=0&maxRecords=500&includeDesc=true",
+    "sha256": "425292ef7150fc2615af8bbee19bbd3bd39f3dd37bf343a569eca2299f7279f1"
+  },
+  {
+    "path": "data/upstream/mexico/raw/mexico_AG2_201905.json",
+    "url": "https://comtradeapi.un.org/public/v1/preview/C/M/HS?reporterCode=484&period=201905&partnerCode=0&partner2Code=0&cmdCode=AG2&flowCode=M&customsCode=C00&motCode=0&maxRecords=500&includeDesc=true",
+    "sha256": "d2ddbf9d3e98a55e396dcc22240d36919a1541ae17704e16a7b685bb5caf0342"
+  },
+  {
+    "path": "data/upstream/mexico/raw/mexico_AG2_201906.json",
+    "url": "https://comtradeapi.un.org/public/v1/preview/C/M/HS?reporterCode=484&period=201906&partnerCode=0&partner2Code=0&cmdCode=AG2&flowCode=M&customsCode=C00&motCode=0&maxRecords=500&includeDesc=true",
+    "sha256": "2a23c03f7f8482d34a386c36abca54988b3508194120ccd22954bc918b49c0ad"
+  },
+  {
+    "path": "data/upstream/mexico/raw/mexico_AG2_201907.json",
+    "url": "https://comtradeapi.un.org/public/v1/preview/C/M/HS?reporterCode=484&period=201907&partnerCode=0&partner2Code=0&cmdCode=AG2&flowCode=M&customsCode=C00&motCode=0&maxRecords=500&includeDesc=true",
+    "sha256": "236d193312e52ac87940b11bf5e427f5558033eef53b7b46c1ac174f5ac063e0"
+  },
+  {
+    "path": "data/upstream/mexico/raw/mexico_AG2_201908.json",
+    "url": "https://comtradeapi.un.org/public/v1/preview/C/M/HS?reporterCode=484&period=201908&partnerCode=0&partner2Code=0&cmdCode=AG2&flowCode=M&customsCode=C00&motCode=0&maxRecords=500&includeDesc=true",
+    "sha256": "29813f1fdeb147ca752ab0f6994276a1174eafeba8acb2ac8dabccf7e2f3d8a6"
+  },
+  {
+    "path": "data/upstream/mexico/raw/mexico_AG2_201909.json",
+    "url": "https://comtradeapi.un.org/public/v1/preview/C/M/HS?reporterCode=484&period=201909&partnerCode=0&partner2Code=0&cmdCode=AG2&flowCode=M&customsCode=C00&motCode=0&maxRecords=500&includeDesc=true",
+    "sha256": "dfca3055274b2bc8623c0f9f6cc17e488b74322bdbae2cbece881603d13885d6"
+  },
+  {
+    "path": "data/upstream/mexico/raw/mexico_AG2_201910.json",
+    "url": "https://comtradeapi.un.org/public/v1/preview/C/M/HS?reporterCode=484&period=201910&partnerCode=0&partner2Code=0&cmdCode=AG2&flowCode=M&customsCode=C00&motCode=0&maxRecords=500&includeDesc=true",
+    "sha256": "3db88a75f7d65628ab96e51e9e1ff13a1090ed9b069f2743be8fd8cd7dd5de35"
+  },
+  {
+    "path": "data/upstream/mexico/raw/mexico_AG2_201911.json",
+    "url": "https://comtradeapi.un.org/public/v1/preview/C/M/HS?reporterCode=484&period=201911&partnerCode=0&partner2Code=0&cmdCode=AG2&flowCode=M&customsCode=C00&motCode=0&maxRecords=500&includeDesc=true",
+    "sha256": "0d2284ab9f93ac94f1d6c4a62ab77864a71896d1691d5c75f39cf59f3aac5a63"
+  },
+  {
+    "path": "data/upstream/mexico/raw/mexico_AG2_201912.json",
+    "url": "https://comtradeapi.un.org/public/v1/preview/C/M/HS?reporterCode=484&period=201912&partnerCode=0&partner2Code=0&cmdCode=AG2&flowCode=M&customsCode=C00&motCode=0&maxRecords=500&includeDesc=true",
+    "sha256": "a6e5311546559ddfd1f6ff6c6ab638ada7e040ab306cc3b15ae6d4da2f489031"
+  },
+  {
+    "path": "data/upstream/source_snapshots/pwt1001.xlsx",
+    "url": "https://dataverse.nl/api/access/datafile/354095",
+    "sha256": "bf2b66c5fd8b465870eeab8bbfa3a57e73253a3236a933286259efbbb5fb67a2"
+  },
+  {
+    "path": "data/upstream/source_snapshots/REER_database_ver19Nov2026.xls",
+    "url": "https://www.bruegel.org/sites/default/files/2026-11/REER_database_ver19Nov2026.zip",
+    "sha256": "ce281c9bf0e7790eaf4c713c759386bcc52113ee88576e31a94255bf03869ccb"
+  },
+  {
+    "path": "data/upstream/economic_factors/cpb/cpb-world-trade-monitor-september-2025.xlsx",
+    "url": "https://www.cpb.nl/system/files/cpbmedia/cpb-world-trade-monitor-september-2025.xlsx",
+    "sha256": "f97ee9b5da2ccf6c8ee1d5b542f8ebdc5759d3f0013db2d1a1138f5283aa9887"
+  },
+  {
+    "path": "data/upstream/economic_factors/prices_fx/CMO-Historical-Data-Monthly.xlsx",
+    "url": "https://thedocs.worldbank.org/en/doc/74e8be41ceb20fa0da750cda2f6b9e4e-0050012026/related/CMO-Historical-Data-Monthly.xlsx",
+    "sha256": "3c8d9d8dbb48342fdbf24777c39a8ce8964cc2fd0958f72f6779e6e4ad99cde2"
+  },
+  {
+    "path": "analysis_extensions/external_profiles_20261126/gvc/raw_gvc.csv",
+    "url": "https://sdmx.oecd.org/sti-public/rest/data/OECD.STI.PIE,DSD_TIVA_MAINSH@DF_MAINSH,1.0/EXGR_FVA.._T.W..A?startPeriod=2010&endPeriod=2019&dimensionAtObservation=AllDimensions&format=csvfile",
+    "sha256": "765198a00502261abff9f63abf2d7c85668e3292e45ceb23002822ce10f36bc6"
+  },
+  {
+    "path": "analysis_extensions/external_profiles_20261126/steel/raw/oecd_steel_2010_2019.csv",
+    "url": "https://sdmx.oecd.org/public/rest/v1/data/OECD.STI.SIP,DSD_STEEL_CAPACITY@DF_CRUDE_STEEL,1.0/.?startPeriod=2010&endPeriod=2019&format=csvfilewithlabels",
+    "sha256": "ad508804676c4e9c6fc075bfe4e6e4a0325dcbb87e27684e5fdcaa096b79f41b"
+  },
+  {
+    "path": "data/upstream/economic_factors/europe/eurostat_ea19_manufacturing_ca.json",
+    "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/sts_inpr_m?lang=EN&freq=M&indic_bt=PRD&nace_r2=C&unit=I21&geo=EA19&sinceTimePeriod=2010-01&untilTimePeriod=2019-12&s_adj=CA",
+    "sha256": "acaea762519c8b8065e843c8e030664b13483b354dbe1fce2686589b57588a52"
+  },
+  {
+    "path": "data/upstream/economic_factors/europe/eurostat_ea19_manufacturing_sca.json",
+    "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/sts_inpr_m?lang=EN&freq=M&indic_bt=PRD&nace_r2=C&unit=I21&geo=EA19&sinceTimePeriod=2010-01&untilTimePeriod=2019-12&s_adj=SCA",
+    "sha256": "0c5d6898d69b1a8484e797bcfd118774130246b59c170f0e1f925c2e0b893803"
+  },
+  {
+    "path": "analysis_extensions/external_profiles_20261126/wdi/raw/NV.MNF.MTRN.ZS.UN_observations.json",
+    "url": "https://api.worldbank.org/v2/country/all/indicator/NV.MNF.MTRN.ZS.UN?date=2010:2019&format=json&per_page=20000",
+    "sha256": "f97a8c181cff9f901d6384cc8842aacace5f931df7ae76454d365ddad231c986"
+  },
+  {
+    "path": "analysis_extensions/external_profiles_20261126/wdi/raw/NV.MNF.MTRN.ZS.UN_metadata.json",
+    "url": "https://api.worldbank.org/v2/indicator/NV.MNF.MTRN.ZS.UN?source=2&format=json&per_page=100",
+    "sha256": "8dab037abe7a975b7b72c31872ed38d980dcf0b5955865e83072504fc6427147"
+  },
+  {
+    "path": "analysis_extensions/external_profiles_20261126/wdi/raw/NV.MNF.TECH.ZS.UN_observations.json",
+    "url": "https://api.worldbank.org/v2/country/all/indicator/NV.MNF.TECH.ZS.UN?date=2010:2019&format=json&per_page=20000",
+    "sha256": "ab93c3cea732e51c4dfb87e20ae92630263a133cca6d5fcdd464b6106421ef58"
+  },
+  {
+    "path": "analysis_extensions/external_profiles_20261126/wdi/raw/NV.MNF.TECH.ZS.UN_metadata.json",
+    "url": "https://api.worldbank.org/v2/indicator/NV.MNF.TECH.ZS.UN?source=2&format=json&per_page=100",
+    "sha256": "0663fea0e7de86bfd96e3b5810140548b0865b7ae8ff47cb583788938c5cb8ac"
+  },
+  {
+    "path": "analysis_extensions/external_profiles_20261126/wdi/raw/TX.VAL.MANF.ZS.UN_observations.json",
+    "url": "https://api.worldbank.org/v2/country/all/indicator/TX.VAL.MANF.ZS.UN?date=2010:2019&format=json&per_page=20000",
+    "sha256": "7b4892faba6711d088ced6ec37998a3ad5c27588bfe38b7d03070aa8fc651c25"
+  },
+  {
+    "path": "analysis_extensions/external_profiles_20261126/wdi/raw/TX.VAL.MANF.ZS.UN_metadata.json",
+    "url": "https://api.worldbank.org/v2/indicator/TX.VAL.MANF.ZS.UN?source=2&format=json&per_page=100",
+    "sha256": "d35fffdffa769fcd1c84ba8b5fdbe3623a715d8f9029858964aab296d4fa53a7"
+  },
+  {
+    "path": "analysis_extensions/external_profiles_20261126/wdi/raw/GB.XPD.RSDV.GD.ZS_observations.json",
+    "url": "https://api.worldbank.org/v2/country/all/indicator/GB.XPD.RSDV.GD.ZS?date=2010:2019&format=json&per_page=20000",
+    "sha256": "9f16744ac47dac7aef67be902b49144a017aea627e21ae3d6bb45a618e8ea134"
+  },
+  {
+    "path": "analysis_extensions/external_profiles_20261126/wdi/raw/GB.XPD.RSDV.GD.ZS_metadata.json",
+    "url": "https://api.worldbank.org/v2/indicator/GB.XPD.RSDV.GD.ZS?source=2&format=json&per_page=100",
+    "sha256": "526101ead38df97fb9ff78a9647ae01349cdf2439fe2e8830db7d032dc3d0715"
+  },
+  {
+    "path": "analysis_extensions/external_profiles_20261126/wdi/raw/NY.GDP.MINR.RT.ZS_observations.json",
+    "url": "https://api.worldbank.org/v2/country/all/indicator/NY.GDP.MINR.RT.ZS?date=2010:2019&format=json&per_page=20000",
+    "sha256": "c79005b14698d45d8f99399eb18014afb62abf432e17c7344ef8c423de3a646a"
+  },
+  {
+    "path": "analysis_extensions/external_profiles_20261126/wdi/raw/NY.GDP.MINR.RT.ZS_metadata.json",
+    "url": "https://api.worldbank.org/v2/indicator/NY.GDP.MINR.RT.ZS?source=2&format=json&per_page=100",
+    "sha256": "f1ad008bccfb192060d47668e0c7bd90d542c785b9dd3ba2425a48efbdf7947f"
+  },
+  {
+    "path": "analysis_extensions/external_profiles_20261126/wdi/raw/TX.VAL.MMTL.ZS.UN_observations.json",
+    "url": "https://api.worldbank.org/v2/country/all/indicator/TX.VAL.MMTL.ZS.UN?date=2010:2019&format=json&per_page=20000",
+    "sha256": "0b5d5b674e1b5ce365e5c9b2142922ae8f5ba4be6b1b28c08eac7fde44e3aa0f"
+  },
+  {
+    "path": "analysis_extensions/external_profiles_20261126/wdi/raw/TX.VAL.MMTL.ZS.UN_metadata.json",
+    "url": "https://api.worldbank.org/v2/indicator/TX.VAL.MMTL.ZS.UN?source=2&format=json&per_page=100",
+    "sha256": "f757e549ddf6bc3d32391bf3a8a9659ac94d1e8917ad47d15e2f1c95da2739c7"
+  },
+  {
+    "path": "analysis_extensions/external_profiles_20261126/wdi/raw/NE.TRD.GNFS.ZS_observations.json",
+    "url": "https://api.worldbank.org/v2/country/all/indicator/NE.TRD.GNFS.ZS?date=2010:2019&format=json&per_page=20000",
+    "sha256": "590e9254477e47ce2febfb1482392edeaac8ad1e35e78e71518cf783bb1728df"
+  },
+  {
+    "path": "analysis_extensions/external_profiles_20261126/wdi/raw/NE.TRD.GNFS.ZS_metadata.json",
+    "url": "https://api.worldbank.org/v2/indicator/NE.TRD.GNFS.ZS?source=2&format=json&per_page=100",
+    "sha256": "6911a5bf5dc999683d85de09bca98f45f9bb97b99255835c00eb3d2f230c80d8"
+  },
+  {
+    "path": "analysis_extensions/external_profiles_20261126/wdi/raw/NV.IND.MANF.ZS_observations.json",
+    "url": "https://api.worldbank.org/v2/country/all/indicator/NV.IND.MANF.ZS?date=2010:2019&format=json&per_page=20000",
+    "sha256": "bd0a91d3f8f2b246e8ce5c1df838485010188d12c02a145ad4f817e2a9d729f6"
+  },
+  {
+    "path": "analysis_extensions/external_profiles_20261126/wdi/raw/NV.IND.MANF.ZS_metadata.json",
+    "url": "https://api.worldbank.org/v2/indicator/NV.IND.MANF.ZS?source=2&format=json&per_page=100",
+    "sha256": "e25eb3acb1eab679c16e6681a45e25bfe6377aae13dd8cc5409dfd77c19dcd65"
+  }
+]
