@@ -61,31 +61,22 @@ To resume a stopped run, repeat the original command using the same output folde
 
 ## 4. Reproduce the empirical application
 
-Download [`trade_inputs_local_20261215.zip`](https://github.com/XingyanXu0710/MultiSourcePanel/releases/download/trade-20261215/trade_inputs_local_20261215.zip) from the [private release](https://github.com/XingyanXu0710/MultiSourcePanel/releases/tag/trade-20261215) and put it beside `run.R`. The source ZIP alone contains the code and simulation records. The release asset supplies the empirical inputs and saved estimates. See the [data preparation guide](trade/data/README.md) ([中文版](trade/data/README_CN.md)) for the file layout and checks.
-
-From the repository root, run
+Download the original data from the providers using the [data guide](trade/data/README.md) ([中文版](trade/data/README_CN.md)). The repository supplies the preparation and estimation code. Each reader generates the processed panel, estimates, CV scores and exhibits locally.
 
 ```sh
+Rscript --vanilla trade/scripts/install_dependencies.R
 python -m pip install -r trade/requirements.txt
-python -m zipfile -e trade_inputs_local_20261215.zip trade
-python trade/reproduce.py verify
-python trade/reproduce.py tables
+Rscript --vanilla run.R --task trade-sources
 ```
 
-Skip extraction if the inputs already pass verification. Keep the data private and check the providers' terms before sharing the archive or changing repository visibility.
+After saving the files at the listed paths under `trade/`, run
 
-The tables and figures appear in `trade/output/tables/` and `trade/output/figures/`. To use a particular Python interpreter with the R entry point, set `MULTISOURCE_PYTHON` to its executable path.
+```sh
+Rscript --vanilla run.R --task trade-verify
+Rscript --vanilla run.R --task trade-all --workers 4
+```
 
-| Task | Purpose |
-| --- | --- |
-| `trade-verify` | Verify the input archive and corresponding code |
-| `trade-tables` | Redraw the tables, external-factor comparisons and partition diagram |
-| `trade-cv-audit` | Recalculate the rankings from the saved validation scores |
-| `trade-refit` | Estimate the joint model and its benchmarks |
-| `trade-refit-single --source metals` | Refit the metals model. Use `machinery` for the other model |
-| `trade-cv --source all --workers 4` | Repeat the entire empirical model search |
-
-See the [empirical guide](trade/README.md) for data sources, preparation, exact refit commands and a short numerical check.
+The full search writes the tables and figures to `trade/output/tables/` and `trade/output/figures/`. For a shorter run using the published structure, use `trade-paper`. To regenerate exhibits after estimation, use `trade-tables`. The [empirical guide](trade/README.md) explains these commands and gives numerical checks. Set `MULTISOURCE_PYTHON` to select a Python interpreter.
 
 ## 5. Repository map
 
