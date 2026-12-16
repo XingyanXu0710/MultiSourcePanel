@@ -1,7 +1,7 @@
 """Offline reproducible, country-equally-weighted TiVA profile of fixed groups.
 
 Run from any working directory: python summarize_gvc.py
-Input: raw_gvc.csv, an official SDMX-CSV download, plus fixed reference group file.
+Input: raw_gvc.csv, an official SDMX-CSV download, plus locally estimated joint group file.
 No fitting, grouping, data-dependent feature selection, or missing-value imputation.
 """
 
@@ -16,7 +16,7 @@ import argparse
 
 BASE = Path(__file__).resolve().parent
 PKG = BASE.parents[2]
-GROUP_PATH = PKG / 'reference' / 'analysis' / 'external_profiles_country.csv'
+GROUP_PATH = PKG / 'runs' / 'reader' / 'analysis' / 'external_profiles_country.csv'
 
 
 def read_csv(path):
@@ -188,7 +188,7 @@ def main():
         'raw_file': raw_path.name,
         'raw_sha256': hashlib.sha256(raw_path.read_bytes()).hexdigest(),
         'price_basis': price_basis,
-        'group_file_relative_to_package': 'reference/analysis/external_profiles_country.csv',
+        'group_file_relative_to_package': 'runs/reader/analysis/external_profiles_country.csv',
         'group_file_sha256': hashlib.sha256(GROUP_PATH.read_bytes()).hexdigest(),
         'raw_rows': len(original),
         'selected_observed_country_years': len(panel),
