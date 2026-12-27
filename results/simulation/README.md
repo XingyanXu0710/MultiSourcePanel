@@ -25,7 +25,7 @@ Each setting uses seeds 1001 through 1200. Both sample dimensions take the value
 
 **Table 1** uses all 4,000 `true_structure` fits with three groups and a shared factor dimension of two, plus all 800 oracle fits. Each cell reports a mean and sample standard deviation across replications. A dash marks an inactive source or the oracle classification rate. The oracle holds memberships fixed, uses one start and sets the convergence tolerance to `1e-7`. The main experiment uses ten full-sample starts and a tolerance of `1e-4`.
 
-**Table 2** compares the group count and shared factor dimension selected by blocked CV with their true values. The CV score is the standardized mean squared error (SMSE). C, U and O denote correct selection, underselection and overselection. Joint success requires both values to be correct in the same replication.
+**Table 2** compares the group count and shared factor dimension selected by blocked CV with their true values. C, U and O denote correct selection, underselection and overselection. Joint success requires both values to be correct in the same replication.
 
 The tables retain all 200 replications per setting. The CSV records include convergence flags for full-sample fits and counts of converged folds for each selected model. `RUN_FREEZE.json` and `ORACLE_FREEZE.json` record the run settings, software dependencies and source checksums.
 
