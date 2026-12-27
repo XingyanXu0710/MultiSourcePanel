@@ -5,7 +5,7 @@ print_help <- function() {
     "  tables            Rebuild Tables 1 and 2 from archived records\n",
     "  check             Verify the design and load the Rcpp kernels\n",
     "  fixed             Estimate the known structure without CV\n",
-    "  simulation        Run blocked CV with SMSE and full-sample estimation\n",
+    "  simulation        Run blocked CV and full-sample estimation\n",
     "  oracle            Fit the three-source model with known labels\n",
     "  all               Run simulation, oracle and both simulation tables\n",
     "  trade-sources     List the original provider downloads\n",
