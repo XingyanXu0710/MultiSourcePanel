@@ -47,4 +47,23 @@ for (x in panel[c("x_1", "x_2", "x_3")]) {
   stopifnot(max(abs(apply(x, c(1, 3), mean))) < 1e-12,
             max(abs(apply(x^2, c(1, 3), mean) - 1)) < 1e-12)
 }
-cat("Verified simulation sources, production settings, covariates and all four fold designs.\n")
+
+# Isolate SMSE scoring with fixed probabilities and Gaussian means.
+local({
+  predict_eta <- function(dat, params) params
+  score <- validation_loss_sum
+  environment(score) <- environment()
+  held <- matrix(FALSE, 3, 5)
+  held[2:3, 1:2] <- TRUE
+  dat <- list(
+    weights = c(0.5, 0.5, 0), families = c("binomial", "gaussian", "gaussian"),
+    y_1 = rbind(rep(0, 5), c(1, 1, 0, 0, 1), c(0, 1, 1, 1, 0)),
+    y_2 = rbind(rep(0, 5), c(2, 4, 2, 4, 6), c(3, 6, 3, 6, 9))
+  )
+  eta <- list(matrix(qlogis(0.75), 3, 5), matrix(0, 3, 5))
+  # Binary training variances are 1/3. Gaussian training variances are 4 and 9.
+  binary <- (3 * 0.25^2 + 0.75^2) / (1 / 3)
+  gaussian <- (2^2 + 4^2) / 4 + (3^2 + 6^2) / 9
+  stopifnot(isTRUE(all.equal(score(dat, eta, held), (binary + gaussian) / 2)))
+})
+cat("Verified simulation sources, production settings, covariates, fold designs and SMSE.\n")
