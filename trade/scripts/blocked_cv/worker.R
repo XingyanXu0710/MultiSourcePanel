@@ -27,17 +27,23 @@ for (job in jobs) {
   t0 <- proc.time()[3]
   ans <- tryCatch(if (name == 'joint') matrix_fit_bundle(dat, cand, 1:10, ini, input$init_data[[h]], allow_retry = TRUE)
     else single_fit_bundle(dat, cand, ini, input$init_data[[h]], h), error = function (e) list(fit = NULL, error = conditionMessage(e)))
-  valid <- !is.null(ans$fit); ss <- c(Inf, Inf); uu <- dd <- NA_integer_; active <- if (name == 'joint') 1:2 else source_id(name)
+  valid <- !is.null(ans$fit); ss <- ss_std <- c(Inf, Inf); uu <- dd <- NA_integer_; active <- if (name == 'joint') 1:2 else source_id(name)
   if (valid) {
-    eta <- matrix_predict(dat, ans$fit$params); H <- mk$H; ss <- rep(0, 2)
-    for (m in active) { yn <- paste0('Y', m); ss[m] <- sum((input$raw_response[[yn]][H] - eta[[m]][H] - mk$offset[[yn]][H])^2) }
+    eta <- matrix_predict(dat, ans$fit$params); H <- mk$H; ss <- ss_std <- numeric(2)
+    for (m in active) {
+      yn <- paste0('Y', m); y <- input$raw_response[[yn]]
+      err2 <- (y[H] - eta[[m]][H] - mk$offset[[yn]][H])^2
+      ss[m] <- sum(err2)
+      ss_std[m] <- sum(err2 / heldout_variance(y, H))
+    }
     ix <- which(H, arr.ind = TRUE); g <- ans$fit$params$g; d <- ans$fit$diagnostics
     uu <- sum(d$observed_group_time_counts[cbind(g[ix[, 1]], ix[, 2])] == 0L)
     dd <- sum(d$group_time_information_rank[cbind(g[ix[, 1]], ix[, 2])] < cand$r[g[ix[, 1]]])
   }
   row <- data.frame(source_name = name, mask_id = h, id = id, K = cand$K, rc = cand$rc, r_label = cand$r_label, sum_r = sum(cand$r),
     score_cells = sum(mk$H), train_cells = sum(dat$obs), SSE_metals = ss[1], SSE_machinery = ss[2],
-    SSE = if (valid) sum(ss) else Inf, training_weighted_SSE = if (valid) ans$sse else Inf,
+    SSE = sum(ss), SSSE_metals = ss_std[1], SSSE_machinery = ss_std[2], SSSE = sum(ss_std),
+    training_weighted_SSE = if (valid) ans$sse else Inf,
     selected_start = if (valid) ans$selected_start else NA_integer_, starts = if (valid) nrow(ans$starts) else 0L,
     valid_starts = if (valid) sum(ans$starts$valid) else 0L, converged_starts = if (valid) sum(ans$starts$converged) else 0L,
     repaired_starts = if (valid) length(ans$rank_repair) else 0L, valid = valid, converged = valid && ans$fit$converged,

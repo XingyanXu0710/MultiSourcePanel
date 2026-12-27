@@ -41,12 +41,37 @@ code_hash <- function (name) {
   hashes <- vapply(ff, function (p) digest::digest(readBin(p, 'raw', n = file.info(p)$size), algo = 'sha256', serialize = FALSE), character(1))
   hashes
 }
-grouped_catalog <- function () {
+cv_catalog <- function () {
   defs <- new.env(parent = globalenv())
   sys.source(file.path(pkg, 'engine/baseline_code/fit_bundle.R'), envir = defs)
-  grid <- Filter(function (z) z$K >= 2L, defs$catalog_make())
-  stopifnot(identical(vapply(grid, function (z) z$id, integer(1)), 1:609),
+  grid <- defs$catalog_make()
+  stopifnot(identical(vapply(grid, function (z) z$id, integer(1)), 1:615),
+    all(vapply(grid[610:615], function (z) z$K == 1L && z$r == 0L, logical(1))),
+    identical(vapply(grid[610:615], function (z) z$rc, integer(1)), 1:6),
     grid[[1]]$K == 2L, grid[[1]]$rc == 1L, identical(grid[[1]]$r, c(1L, 1L)))
   grid
 }
+
+# Each held-out observation uses its own economy and source's training months.
+heldout_variance <- function (y, H) {
+  rows <- which(H, arr.ind = TRUE)[, 1L]
+  units <- unique(rows)
+  s2 <- vapply(units, function (i) var(y[i, !H[i, ]]), numeric(1))
+  if (any(!is.finite(s2) | s2 <= 0)) stop('SMSE requires positive training variances.')
+  s2[match(rows, units)]
+}
+
+# Use the same two-group specification for all membership comparisons.
+paper_specification <- function (ranking, catalog) {
+  n <- nrow(ranking)
+  stopifnot(n %in% c(1L, length(catalog)), identical(sort(ranking$id), seq_len(n)),
+    is.finite(ranking$cv[1]), ranking$cv[1] == min(ranking$cv))
+  cand <- catalog[[1L]]
+  pos <- match(cand$id, ranking$id)
+  stopifnot(is.finite(ranking$cv[pos]), ranking$K[pos] == cand$K,
+    ranking$rc[pos] == cand$rc, ranking$r_label[pos] == cand$r_label)
+  list(candidate = cand, cv = ranking$cv[pos], paper_rank = pos,
+    cv_winner_id = if (n > 1L) ranking$id[1] else NA_integer_)
+}
+
 block_signature <- function (input, name) digest::digest(list(input = input, code = code_hash(name)), algo = 'sha256')

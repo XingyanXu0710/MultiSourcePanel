@@ -21,17 +21,19 @@ def score(folder, source, output=None, audit=False, paper=False):
         reference = pd.read_csv(folder / 'cv_ranking.csv')
         paper = len(reference) == 1 and 'scope' in reference and reference.scope.iloc[0] == 'fixed_structure'
         if 'scope' in reference and not reference.scope.eq(
-            'fixed_structure' if paper else 'full_grouped_grid'
+            'fixed_structure' if paper else 'full_grid'
         ).all():
             raise RuntimeError(f'{source}: inconsistent selection scope in ranking')
     files = sorted((folder / 'fits').glob('h*_c*.csv'))
-    n_candidates = 1 if paper else 609
+    n_candidates = 1 if paper else 615
     if len(files) != 10 * n_candidates:
         raise RuntimeError(
             f'{source}: expected {10 * n_candidates} fold fits, found {len(files)}. '
             'Use a separate run directory for the published structure and the full grid.'
         )
-    df = pd.concat([pd.read_csv(p) for p in files], ignore_index=True)
+    df = pd.concat([pd.read_csv(p, dtype={'r_label': str}) for p in files], ignore_index=True)
+    if 'SSSE' not in df or not df.source_name.eq(source).all():
+        raise RuntimeError(f'{source}: expected source-specific SMSE fold records')
     if len(df) != len(files) or not df.groupby('id').score_cells.sum().eq(5400).all():
         raise RuntimeError(f'{source}: incomplete validation coverage')
     assert not df[['id', 'mask_id']].duplicated().any()
@@ -40,22 +42,26 @@ def score(folder, source, output=None, audit=False, paper=False):
     rows = []
     for cid, z in df.groupby('id'):
         f = z.iloc[0]
-        sse = z.SSE.sum() if 'SSE' in z else z.SSE_metals.sum() + z.SSE_machinery.sum()
-        cols = ['SSE'] if 'SSE' in z else ['SSE_metals', 'SSE_machinery']
-        if not z.valid.all() or not np.isfinite(z[cols].to_numpy()).all():
-            sse = float('inf')
+        # Pool held-out cells to account for the unequal economy fold sizes.
+        active = ('metals', 'machinery') if source == 'joint' else (source,)
+        cols = [f'SSSE_{name}' for name in active]
+        valid = z.valid.all() and np.isfinite(z[cols].to_numpy()).all()
+        if valid and not np.allclose(z[cols].sum(axis=1), z.SSSE, rtol=1e-12, atol=1e-12):
+            raise ValueError(f'{source}: inconsistent standardized errors for candidate {cid}')
+        smse = z.SSSE.sum() / (len(active) * z.score_cells.sum()) if valid else float('inf')
         row = dict(
             id=int(cid),
             K=int(f.K),
             rc=int(f.rc),
             r_label=f.r_label,
-            cv=sse / (10800 if source == 'joint' else 5400),
+            cv=smse,
             failed_masks=int((~z.valid).sum()),
             nonconverged_masks=int((z.valid & ~z.converged).sum()),
         )
         if source == 'joint':
             row.update(
-                mse_metals=z.SSE_metals.sum() / 5400, mse_machinery=z.SSE_machinery.sum() / 5400
+                smse_metals=z.SSSE_metals.sum() / 5400,
+                smse_machinery=z.SSSE_machinery.sum() / 5400,
             )
         else:
             row['sum_r'] = int(f.sum_r)
@@ -70,13 +76,15 @@ def score(folder, source, output=None, audit=False, paper=False):
         raise RuntimeError(f'{source}: no candidate scored all ten folds successfully')
     rank['rank'] = rank.index + 1
     rank['delta_cv'] = rank.cv - rank.cv.min()
-    rank['scope'] = 'fixed_structure' if paper else 'full_grouped_grid'
+    rank['metric'] = 'SMSE'
+    rank['scope'] = 'fixed_structure' if paper else 'full_grid'
     output.mkdir(parents=True, exist_ok=True)
     rank.to_csv(output / 'cv_ranking.csv', index=False)
     df.to_csv(output / 'cv_masks.csv', index=False)
     summary = dict(
         source=source,
         method='years2_5',
+        metric='SMSE',
         candidates=n_candidates,
         training_fits=len(df),
         selection_performed=not paper,
@@ -86,7 +94,10 @@ def score(folder, source, output=None, audit=False, paper=False):
     if audit:
         reference = reference.set_index('id').sort_index()
         computed = rank.set_index('id').sort_index()
-        fields = ['K', 'rc', 'r_label']
+        fields = ['K', 'rc', 'r_label', 'metric', 'rank']
+        if source == 'joint':
+            for col in ('smse_metals', 'smse_machinery'):
+                np.testing.assert_allclose(reference[col], computed[col], rtol=1e-12, atol=1e-13)
         if not reference[fields].equals(computed[fields]) or not np.allclose(
             reference.cv, computed.cv, rtol=1e-12, atol=1e-13
         ):
@@ -111,7 +122,7 @@ def main():
     p.add_argument(
         '--stage',
         choices=['prepare', 'all', 'paper', 'train', 'score', 'audit', 'export', 'refit', 'smoke'],
-        help='all searches all 609 grouped structures, paper evaluates the published structure only.',
+        help='all searches all 615 structures, paper evaluates the published structure only.',
         default='prepare',
     )
     p.add_argument('--source', choices=[*SOURCES, 'all'], default='all')

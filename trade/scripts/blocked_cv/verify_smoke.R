@@ -15,7 +15,7 @@ for (name in sources) {
     identical(!dat$obs, mk$H), sum(mk$H) == fresh$row$score_cells)
   fitted <- matrix_predict(dat, fresh$fit$params)
   active <- if (name == 'joint') 1:2 else source_id(name)
-  train <- held <- 0
+  train <- held <- scaled <- 0
   for (m in active) {
     key <- paste0('Y', m)
     target <- inputs$raw_response[[key]] - mk$offset[[key]]
@@ -24,14 +24,20 @@ for (name in sources) {
     error <- target - fitted[[m]]
     train <- train + sum(error[dat$obs]^2)
     held <- held + sum(error[mk$H]^2)
+    for (i in which(rowSums(mk$H) > 0L)) {
+      s2 <- var(dat[[key]][i, dat$obs[i, ]])
+      scaled <- scaled + sum(error[i, mk$H[i, ]]^2) / s2
+    }
   }
   # Both kernels use twice the source-weighted training SSE.
   weighted <- 2 * train / length(active)
   stopifnot(abs(weighted - fresh$sse) < 1e-9, abs(held - fresh$row$SSE) < 1e-9,
+    abs(scaled - fresh$row$SSSE) < 1e-9,
     fresh$selected_start == fresh$starts$start[which.min(fresh$starts$sse)])
   rows[[name]] <- list(training_weighted_SSE = weighted, held_out_SSE = held,
     training_MSE = train / (sum(dat$obs) * length(active)),
     held_out_MSE = held / (sum(mk$H) * length(active)),
+    held_out_SMSE = scaled / (sum(mk$H) * length(active)),
     selected_start = fresh$selected_start, starts = nrow(fresh$starts), status = 'passed')
 }
 write_json(rows, file.path(out, 'smoke_comparison.json')); print(rows)

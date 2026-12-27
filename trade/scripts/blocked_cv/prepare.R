@@ -11,8 +11,8 @@ model <- readRDS(file.path(pkg, 'data/model.rds'))
 raw_y <- base$log120; raw_X <- base$raw_X
 countries <- base$countries; periods <- colnames(raw_y[[1]])
 N <- length(countries); TT <- length(periods); years <- as.integer(substr(periods, 1, 4))
-folds <- model$country_folds; catalog <- grouped_catalog()
-stopifnot(N == 45L, TT == 120L, length(catalog) == 609L,
+folds <- model$country_folds; catalog <- cv_catalog()
+stopifnot(N == 45L, TT == 120L, length(catalog) == 615L,
   identical(sort(unlist(folds)), 1:45), identical(lengths(folds), c(22L, 23L)))
 blank <- matrix(FALSE, N, TT, dimnames = list(countries, periods))
 build_block <- function (truth, H) {
@@ -66,7 +66,7 @@ for (name in names_to_run) {
     stopifnot(identical(ini, masked_initial_data(poisoned)))
     masks[[h]] <- c(list(dat = dat, offset = built$offset, H = H, q = q, q2 = NA_integer_, v = v), built[c('standardization', 'diagnostics')])
     init_data[[h]] <- ini
-    initials[[h]] <- setNames(lapply(2:4, function (K) matrix_initials_for(dat, K, 1:10, ini)), as.character(2:4))
+    initials[[h]] <- setNames(lapply(1:4, function (K) matrix_initials_for(dat, K, 1:10, ini)), as.character(1:4))
     coverage <- coverage + H
     checks[[h]] <- data.frame(mask_id = h, time_fold = q, country_fold = v, score_cells = sum(H), train_cells = sum(!H),
       training_fraction = mean(!H), hidden_response_invariance = TRUE,
