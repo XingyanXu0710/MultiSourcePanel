@@ -25,18 +25,30 @@ make_folds <- function(N, TT, V = 2L, W = 5L, seed = 1L) {
 }
 
 validation_loss_sum <- function(dat, params, held) {
+  # SMSE on the response scale. Normalize each unit and source separately.
   eta <- predict_eta(dat, params)
+  rows <- which(held, arr.ind = TRUE)[, 1L]
+  units <- unique(rows)
+  index <- match(rows, units)
   val <- 0
   for (m in which(dat$weights > 0)) {
-    yy <- dat[[paste0("y_", m)]][held]
-    zz <- eta[[m]][held]
-    if (any(!is.finite(zz)))
+    y <- dat[[paste0("y_", m)]]
+    z <- eta[[m]][held]
+    if (any(!is.finite(z)))
       return(Inf)
-    cell_loss <- if (dat$families[m] == "binomial") {
-      pmax(zz, 0) + log1p(exp(-abs(zz))) - yy * zz
-    } else
-      0.5 * (yy - zz)^2
-    val <- val + dat$weights[m] * sum(cell_loss)
+    mu <- if (dat$families[m] == "binomial") plogis(z) else z
+
+    # Only training periods enter the sample variance (denominator n - 1).
+    s2 <- vapply(units, function(i) var(y[i, !held[i, ]]), numeric(1))
+    bad <- which(!is.finite(s2) | s2 <= 0)
+    if (length(bad)) {
+      stop(sprintf(
+        "SMSE needs positive training variance for source %d, unit %d",
+        m,
+        units[bad[1L]]
+      ))
+    }
+    val <- val + dat$weights[m] * sum((y[held] - mu)^2 / s2[index])
   }
   val
 }
