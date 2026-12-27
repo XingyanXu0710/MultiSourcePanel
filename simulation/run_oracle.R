@@ -1,5 +1,5 @@
 #!/usr/bin/env Rscript
-# Fit the three-source model with known labels and check membership after each sweep.
+# Estimate the three-source model with group memberships fixed at their true values.
 
 oracle_load <- function(root) {
   options(warn = -1)
