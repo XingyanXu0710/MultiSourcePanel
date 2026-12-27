@@ -1,6 +1,5 @@
-# Load the selected engine and fingerprint each blocked CV run.
+# Shared setup for the joint and single-source models.
 
-# Helpers for the current consecutive-two-year matrix CV, package-relative.
 this_script <- sub('^--file=', '', grep('^--file=', commandArgs(FALSE), value = TRUE)[1])
 pkg <- normalizePath(file.path(dirname(this_script), '../..'), winslash = '/', mustWork = TRUE)
 helper_dir <- file.path(pkg, 'scripts/blocked_cv')

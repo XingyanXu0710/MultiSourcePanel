@@ -1,4 +1,4 @@
-# Refit the two-group specification on all months with 40 starts.
+# Estimate the joint and single-source models under the same two-group structure.
 script <- sub('^--file=', '', grep('^--file=', commandArgs(FALSE), value = TRUE)[1])
 source(file.path(dirname(script), 'common.R'))
 opt <- read_options(list(input = 'runs/blocked_cv', out = 'runs/blocked_refit', source = 'all'))

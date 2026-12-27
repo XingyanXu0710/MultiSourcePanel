@@ -1,4 +1,4 @@
-# Recompute training and validation errors directly from the smoke fits.
+# Verify the first fold against its fitted values.
 script <- sub('^--file=', '', grep('^--file=', commandArgs(FALSE), value = TRUE)[1])
 source(file.path(dirname(script), 'common.R'))
 opt <- read_options(list(out = 'runs/blocked_cv', source = 'all'))

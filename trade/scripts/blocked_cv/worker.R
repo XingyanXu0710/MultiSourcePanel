@@ -1,4 +1,4 @@
-# Process one shard of the candidate-by-fold grid and save its validation scores.
+# Fit the assigned candidates and record their validation scores.
 
 script <- sub('^--file=', '', grep('^--file=', commandArgs(FALSE), value = TRUE)[1])
 source(file.path(dirname(script), 'common.R'))

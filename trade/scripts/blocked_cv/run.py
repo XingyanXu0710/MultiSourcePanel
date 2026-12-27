@@ -1,4 +1,4 @@
-"""Portable consecutive-two-year CV, selected OOF export, and 40-start refitting."""
+"""Run blocked cross-validation and refit the import models."""
 
 from pathlib import Path
 import argparse

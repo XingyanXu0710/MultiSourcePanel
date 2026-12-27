@@ -1,4 +1,4 @@
-# Build the ten economy-by-time holdouts and validate training-only transformations.
+# Construct the ten folds and estimate transformations from the training data.
 
 script <- sub('^--file=', '', grep('^--file=', commandArgs(FALSE), value = TRUE)[1])
 source(file.path(dirname(script), 'common.R'))

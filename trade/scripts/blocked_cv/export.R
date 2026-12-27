@@ -1,4 +1,4 @@
-# Reconstruct held-out predictions for the paper's two-group comparisons.
+# Export held-out predictions for the two-group comparison.
 script <- sub('^--file=', '', grep('^--file=', commandArgs(FALSE), value = TRUE)[1])
 source(file.path(dirname(script), 'common.R'))
 opt <- read_options(list(input = 'runs/blocked_cv', out = 'runs/blocked_cv_export', source = 'all'))
