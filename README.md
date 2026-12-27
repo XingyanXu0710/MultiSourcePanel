@@ -4,8 +4,6 @@ Replication code for *A Multi-source Factor Model for Panel Data with Latent Gro
 
 The repository contains the R/Rcpp estimation code, Monte Carlo results for 200 replications per setting, and the empirical analysis of monthly imports in 45 economies. A single entry point, `run.R`, dispatches each task to its study directory. Run commands from the repository root.
 
-Both studies use blocked cross-validation with standardized mean squared error (SMSE). Each squared prediction error is divided by the sample variance of the training responses for the same unit and source.
-
 [Simulation design](simulation/README.md) · [Archived results](results/simulation/README.md) · [Empirical application](trade/README.md)
 
 ## 1. Rebuild the simulation tables
