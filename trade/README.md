@@ -30,7 +30,7 @@ The driver builds the panel, selects the model structure by blocked cross-valida
 
 Each search compares 615 specifications. The common-only models have one to six common factors. Grouped models have two to four groups, one to three common factors and one to six factors per group. Each fold crosses one of two sets of economies with one of five consecutive two-year blocks. Both sources use the same holdouts.
 
-The CV score is the standardized mean squared error (SMSE). Each squared log-import prediction error is divided by the sample variance of the 96 training months for the same economy and product category. The score averages these errors over all held-out observations, giving both sources equal weight in the joint model. Each fold uses ten initializations and each full-sample fit uses 40.
+The CV score averages squared prediction errors scaled by the variance of log imports over the 96 training months for each economy and product category. The joint model gives both sources equal weight. Each fold uses ten initializations and each full-sample fit uses 40.
 
 Repeat the command to resume an interrupted run.
 
@@ -46,7 +46,7 @@ This command rebuilds the panel and estimates the published specification with t
 
 The joint model selects two groups, one common factor and one factor per group. Each single-source model selects two common factors without group-specific factors. To compare memberships, we fit both single-source models with the structure selected jointly and align their labels to the joint partition.
 
-| Model | Minimum SMSE | Two-group SMSE | Group sizes for comparison |
+| Model | Minimum CV score | Two-group CV score | Group sizes for comparison |
 | --- | ---: | ---: | ---: |
 | Joint | 0.661185 | 0.661185 | 20 / 25 |
 | Metals | 0.667067 | 0.676454 | 24 / 21 |
@@ -58,12 +58,12 @@ The full run writes the following files under `trade/`. Replace `<model>` with `
 | --- | --- |
 | `data/raw/`, `data/base45.rds`, `data/model.rds` | Locally constructed panel, responses, covariates and folds |
 | `runs/reader/data_cv_audit.json` | Sample and transformation checks |
-| `runs/blocked_cv/<model>/cv_ranking.csv` | Candidate SMSE scores and ranks |
+| `runs/blocked_cv/<model>/cv_ranking.csv` | Candidate scores and ranks |
 | `runs/blocked_cv/<model>/selected_validation_predictions.csv` | Held-out predictions and training variances for the two-group specification |
 | `runs/blocked_cv/<model>/selected_full_fit.rds` | Full-sample estimates under the joint structure |
 | `runs/blocked_cv/<model>/selected_full_groups.csv` | Two-group memberships before and after label alignment |
 | `runs/reader/`, `generated/` | Benchmark fits, analysis files and identification checks |
-| `output/tables/blocked_cv_top5.csv` | Five lowest joint SMSE scores and their source-specific components |
+| `output/tables/blocked_cv_top5.csv` | Five best joint specifications and their scores by source |
 | `output/figures/blocked_cv_predictions_panels.png` | Observed and predicted log imports for both sources |
 | `output/tables/`, `output/figures/` | Manuscript tables and figures |
 

@@ -1,4 +1,4 @@
-"""Reconstruct the monthly imports application from reader-supplied downloads."""
+"""Prepare monthly import data, estimate the models and generate the tables and figures."""
 import argparse
 import hashlib
 import json
