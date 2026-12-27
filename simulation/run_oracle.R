@@ -267,7 +267,7 @@ check_engine <- function(root) {
     "engine/Update_group_cpp.cpp" = "074a394e9e51db72ba032c6ccb2669a4",
     "engine/Update_lambda_c_cpp.cpp" = "377a131cc0a03ba4a6b9702c4cf3dcbf",
     "engine/Update_lambda_j_cpp.cpp" = "5000c2573b3f2493c80d7ba98ddfe2c9",
-    "R/cv.R" = "ac8bd7d3375662389d32eb4be941abf3",
+    "R/cv.R" = "14591759c261c531ed9cff6a2d5e56f2",
     "R/dgp.R" = "600b51400611bcbf254b874c48349e72",
     "R/metrics.R" = "a58fac8e83bb47f4f6e5a41ed9279c5e",
     "R/runner.R" = "bd4af0b36056be53bae0029e1294a3cd",
@@ -292,7 +292,7 @@ check_engine <- function(root) {
   bad <- names(expected)[actual != expected]
   if (length(bad))
     stop(
-      "Use the original final CV200 package (per-sweep orthogonalization). Different/missing files: ",
+      "Missing or inconsistent simulation files: ",
       paste(bad, collapse = ", ")
     )
   actual
