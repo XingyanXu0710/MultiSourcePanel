@@ -137,10 +137,10 @@ class Writer:
         frame.to_csv(path, index=False, encoding="utf-8", float_format="%.15g")
         self.generated.append(str(path.relative_to(self.folder)))
 
-    def figure(self, name, fig):
+    def figure(self, name, fig, dpi=220, pad_inches=.1):
         for extension in ("png", "pdf", "svg"):
             path = self.folder / "figures" / f"{name}.{extension}"
-            fig.savefig(path, dpi=220, bbox_inches="tight", facecolor="white")
+            fig.savefig(path, dpi=dpi, bbox_inches="tight", pad_inches=pad_inches, facecolor="white")
             self.generated.append(str(path.relative_to(self.folder)))
         plt.close(fig)
 
@@ -798,45 +798,66 @@ def build_heldout(writer):
         "Held-out prediction-offset identity",
         1e-10,
     )
-    fig, axes = plt.subplots(1, 2, figsize=(12.8, 4.9), layout="constrained")
-    rows = []
-    for ax, (source, label) in zip(axes, SOURCE_NAMES.items()):
-        subset = data[data.source.eq(source)]
-        truth = subset.truth - subset.offset
-        pred = subset.prediction_original - subset.offset
-        mse = float(np.square(subset.truth - subset.prediction_original).mean())
-        close(
-            mse,
-            float(winner["mse_metals" if source == 1 else "mse_machinery"]),
-            f"Held-out source {source} MSE",
-            1e-10,
+    check(ranking.metric.eq("SMSE").all(), "Expected SMSE scores")
+    # Check each denominator independently from the raw log imports.
+    for _, block in data.groupby(["source", "country"]):
+        for fold, held in block.groupby("mask_id"):
+            train = block.loc[block.mask_id.ne(fold), "truth"]
+            check(len(train) == 96 and len(held) == 24, "Unexpected training window")
+            close(held.training_variance, train.var(ddof=1), "Training variance", 1e-11)
+    err = data.prediction_original - data.truth
+    close(data.standardized_squared_error, err**2 / data.training_variance,
+          "Standardized errors", 1e-8)
+    smse = data.groupby("source").standardized_squared_error.mean()
+    close(smse.loc[[1, 2]], [winner.smse_metals, winner.smse_machinery], "Source SMSE")
+    close(smse.mean(), winner.cv, "Equal-weight SMSE")
+    if CV.name != "paper_cv":
+        top = ranking.nsmallest(5, "cv").copy()
+        top["r_label"] = top.r_label.map(
+            lambda r: "--" if str(r) == "0" else "(" + str(r).replace("-", ",") + ")"
         )
-        rows.append(dict(source=source, label=label, n=len(subset), heldout_MSE=mse))
-        ax.scatter(
-            truth, pred, s=6, alpha=0.28, c="#267ba6", edgecolors="none", rasterized=True
+        writer.table(
+            "blocked_cv_top5", top, "Top five specifications under blocked cross-validation",
+            {"rank": "Rank", "K": "K", "rc": "Common", "r_label": "Group ranks",
+             "smse_metals": "Metals", "smse_machinery": "Machinery", "cv": "SMSE"},
+            "The SMSE averages the two source-specific scores.", widths="rrrcrrr",
         )
-        bounds = [min(truth.min(), pred.min()), max(truth.max(), pred.max())]
-        ax.plot(bounds, bounds, "--", color="#d46e36", lw=1)
-        ax.set(
-            title=f"{label}: {len(subset):,} held-out cells\nMSE = {mse:.6f}",
-            xlabel="Observed log amount minus training offset",
-            ylabel="Prediction minus the same offset",
-        )
-        ax.grid(alpha=0.15)
-    close(
-        np.mean([r["heldout_MSE"] for r in rows]),
-        float(winner.cv),
-        "Equal-source-weight CV score",
-        1e-10,
-    )
-    writer.figure("heldout_observed_predicted", fig)
+    rows = [dict(source=i, label=name, n=int(data.source.eq(i).sum()),
+                 heldout_SMSE=smse.loc[i], within_01=err[data.source.eq(i)].abs().le(.1).mean())
+            for i, name in SOURCE_NAMES.items()]
     writer.table(
-        "11_heldout_prediction",
-        pd.DataFrame(rows),
-        "Fixed-structure held-out prediction" if CV.name == "paper_cv" else "Selected-model held-out prediction",
-        {"label": "Source", "n": "Held-out cells", "heldout_MSE": "Held-out MSE"},
-        "The same 10,800 source-economy-month cells are evaluated exactly once. Equal source weights reproduce the fitted specification's ten-mask consecutive two-year blocked CV score. Prediction is on the log-amount scale.",
+        "11_heldout_prediction", pd.DataFrame(rows), "Held-out prediction errors",
+        {"label": "Source", "n": "Held-out cells", "heldout_SMSE": "SMSE",
+         "within_01": "Share within 0.1"},
+        "Shares refer to absolute errors within 0.1 log units.",
     )
+    with matplotlib.rc_context({
+        "font.family": "STIXGeneral", "font.size": 11, "mathtext.fontset": "stix",
+        "axes.edgecolor": "#39404c", "axes.labelcolor": "#18202d",
+        "axes.spines.top": False, "axes.spines.right": False, "axes.linewidth": .75,
+        "xtick.color": "#283039", "ytick.color": "#283039", "axes.axisbelow": True,
+        "axes.unicode_minus": True,
+    }):
+        fig, axes = plt.subplots(1, 2, figsize=(9.4, 4.88))
+        fig.subplots_adjust(left=.073, right=.992, bottom=.120, top=.917, wspace=.21)
+        titles = ["(a) Metals and metal products", "(b) Machinery and electrical products"]
+        for i, ax in enumerate(axes, 1):
+            part = data[data.source == i]
+            x, y = part.observed_transformed, part.prediction_transformed
+            lo, hi = min(-1.82, x.min(), y.min()), max(2.32, x.max(), y.max())
+            ticks = np.arange(np.ceil(lo * 2) / 2, hi, .5)
+            ax.set(xlim=(lo, hi), ylim=(lo, hi), xticks=ticks, yticks=ticks)
+            ax.set_aspect("equal", adjustable="box")
+            ax.grid(color="#e1e6eb", lw=.5)
+            ax.tick_params(length=2.5, width=.6, labelsize=10.6, pad=3)
+            ax.scatter(x, y, s=5.6, c="#17699c", alpha=.34, linewidths=0)
+            ax.plot([lo, hi], [lo, hi], lw=1.25, color="#d65d18", ls=(0, (4, 2.8)))
+            ax.set_title(titles[i-1], fontsize=13, pad=8)
+            ax.text(.04, .955, f"SMSE = {smse.loc[i]:.6f}", ha="left", va="top",
+                    transform=ax.transAxes, fontsize=11.4, color="#253748")
+            ax.set_xlabel("Observed log imports (centered)", fontsize=12.1, labelpad=4)
+            ax.set_ylabel("Predicted log imports (centered)", fontsize=12.1, labelpad=4)
+        writer.figure("blocked_cv_predictions_panels", fig, dpi=480, pad_inches=.045)
     return [ranking_path, path]
 
 

@@ -23,7 +23,7 @@ baselines <- lapply(1:2, function(rc) fit_full_candidate(
   dat, list(id = 609L + rc, K = 1L, rc = as.integer(rc), r = 0L, r_label = '0'),
   file.path(out, paste0('fit/common_rc', rc)), signature, workers))
 source(file.path(root, 'scripts/export_fit.R'))
-role <- if (nrow(ranking) == 609) 'Full grouped CV search' else 'Fixed paper structure'
+role <- if (nrow(ranking) == 615) 'Blocked CV with SMSE' else 'Fixed paper structure'
 export_analysis(root, file.path(out, 'analysis'), grouped, baselines, role)
 write_json(list(mode = role, cv_dir = cv, signature = signature,
   completed = format(Sys.time(), tz = 'UTC', usetz = TRUE),

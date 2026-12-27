@@ -232,14 +232,11 @@ def main():
     caption = r'''\begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/joint_vs_single_group_partitions.pdf}
-\caption{Joint and single-source group partitions. The left panel compares the joint partition with the metals-only partition, and the right panel compares it with the machinery-and-electrical-only partition. Rectangle heights and ribbon widths are proportional to the numbers of economies. Ribbon colors indicate joint-model groups. Single-source group labels are aligned to maximize agreement with the joint partition. Each model's structure is independently selected by cross-validation.}
+\caption{Joint and single-source group partitions. The left panel compares the joint partition with the metals-only partition, and the right panel compares it with the machinery-and-electrical-only partition. Rectangle heights and ribbon widths are proportional to the numbers of economies. Ribbon colors indicate joint-model groups. Single-source group labels are aligned to maximize agreement with the joint partition. Both single-source models use the same two-group structure as the joint model.}
 \label{fig:joint_single_partitions}
 \end{figure}
 '''
     fixed = CV.name == 'paper_cv'
-    if fixed:
-        caption = caption.replace("Each model's structure is independently selected by cross-validation.",
-                                  "All three models use the fixed structure reported in the paper.")
     (figdir / f'{stem}.tex').write_text(caption, encoding='utf-8')
     audit = {
         'n': 45,
@@ -256,8 +253,7 @@ def main():
             k: hashlib.sha256(p.read_bytes()).hexdigest() for k, p in paths.items()
         },
         'geography_used_for_alignment': False,
-        'fit_type': 'Fixed paper structure' if fixed else 'Independent CV searches and refits',
-        'plot_style': 'Reference-style minimal text: overall/panel titles and node group names/sizes only',
+        'fit_type': 'Fixed paper structure' if fixed else 'Single-source fits with the joint structure',
         'joint_group_descriptors': {'1': 'Global mixed', '2': 'Europe-centered'},
         'notes': 'Ribbon direction compares model assignments, not transitions over time.',
     }

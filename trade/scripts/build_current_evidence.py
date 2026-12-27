@@ -192,13 +192,13 @@ def main():
     cv = []
     for name in ['joint', 'metals', 'machinery']:
         ranking = pd.read_csv(CV / f'{name}/cv_ranking.csv')
+        fixed = CV.name == 'paper_cv'
         best = ranking.sort_values('cv').iloc[0]
-        assert (
-            len(ranking) == (1 if CV.name == 'paper_cv' else 609)
-            and int(best.K) == 2
-            and int(best.rc) == 1
-            and best.r_label == '1-1'
-        )
+        comparison = ranking.loc[ranking.id == 1].iloc[0]
+        assert len(ranking) == (1 if fixed else 615) and ranking.metric.eq('SMSE').all()
+        assert (comparison.K, comparison.rc, comparison.r_label) == (2, 1, '1-1')
+        if name == 'joint':
+            assert int(best.id) == int(comparison.id)
         cv.append(
             dict(
                 model=name,
@@ -207,7 +207,11 @@ def main():
                 K=int(best.K),
                 rc=int(best.rc),
                 ranks=best.r_label,
-                CV=float(best.cv),
+                SMSE=float(best.cv),
+                comparison_K=int(comparison.K),
+                comparison_rc=int(comparison.rc),
+                comparison_ranks=comparison.r_label,
+                comparison_SMSE=float(comparison.cv),
             )
         )
     fixed = CV.name == 'paper_cv'
@@ -219,7 +223,7 @@ def main():
         seasonal_strength='After removing each calendar-year mean from raw log imports, divide sum of squared fitted month profiles by within-year sum of squares.',
         separation='1 - within-group feature sum of squares / total feature sum of squares.',
         raw_features_role='Descriptive analysis of fitting data; external indicators are not used in estimation.',
-        current_cv='Two economy folds crossed with five consecutive two-year blocks; no extra next-month exclusion.',
+        current_cv='SMSE over two economy folds crossed with five consecutive two-year blocks.',
         structure_search=not fixed,
         CV=cv,
         transformations='OLS residualize on intercept+trend, optionally 11 month indicators; external regression includes intercept.',
