@@ -54,6 +54,6 @@ Rscript --vanilla run.R --task trade-all --workers 4
 
 核验程序会列出缺失文件及校验值不同的文件。如要求逐字节相同，运行 `python trade/reproduce.py verify --strict`。提供方修订历史数据或导出文件元数据都可能改变校验值。请先核对版本、单位和样本。
 
-联合模型和两个单源模型各比较 615 个候选结构，按标准化均方误差（SMSE）选择结构。每个留出观测的平方预测误差除以同一经济体、同一来源在该折 96 个训练月份的样本方差。论文比较分组时，两个单源模型均采用联合模型选出的两组结构。结果见 `runs/blocked_cv/`、`output/tables/` 和 `output/figures/`。
+联合模型和两个单源模型分别通过分块交叉验证比较 615 个候选结构。比较分组时，两个单源模型均采用联合模型选出的两组结构。结果见 `runs/blocked_cv/`、`output/tables/` 和 `output/figures/`。
 
 若只想快速检验论文给定的结构，使用 `Rscript --vanilla run.R --task trade-paper --workers 4`，结果在 `output/fixed/`。此命令不进行结构选择。已有本地拟合结果时，使用 `Rscript --vanilla run.R --task trade-tables` 重新生成上次分析的图表。
