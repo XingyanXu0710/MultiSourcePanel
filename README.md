@@ -4,6 +4,8 @@ Replication code for *A Multi-source Factor Model for Panel Data with Latent Gro
 
 The repository contains the R/Rcpp estimation code, Monte Carlo results for 200 replications per setting, and the empirical analysis of monthly imports in 45 economies. A single entry point, `run.R`, dispatches each task to its study directory. Run commands from the repository root.
 
+Both studies use blocked cross-validation with standardized mean squared error (SMSE). Each squared prediction error is divided by the sample variance of the training responses for the same unit and source.
+
 [Simulation design](simulation/README.md) · [Archived results](results/simulation/README.md) · [Empirical application](trade/README.md)
 
 ## 1. Rebuild the simulation tables
@@ -57,7 +59,7 @@ Rscript --vanilla run.R --task all --seeds 200 --workers 40 --output output/pape
 | `oracle` | Three sources with memberships fixed at the truth | `output/oracle_R200/` |
 | `all` | Simulation, oracle and tables computed from those new runs | `output/all_R200/` |
 
-To resume a stopped run, repeat the original command using the same output folder and software. Each job records completed fits and candidates. The engine checks the run configuration and code hashes before reuse. Use a fresh output folder when switching code versions. Keep new runs separate from `results/`.
+To resume a stopped run, repeat the original command using the same output folder and software. Each job records completed fits and candidates. The engine checks the run configuration and code hashes before reuse. Keep generated files separate from `results/`.
 
 ## 4. Reproduce the empirical application
 
@@ -88,5 +90,3 @@ results/simulation/   Replication records and original run metadata
 trade/                Empirical preparation, estimation and figures
 tests/                Design checks and one complete Gaussian selection trial
 ```
-
-Each study keeps its original estimation routines and settings.
