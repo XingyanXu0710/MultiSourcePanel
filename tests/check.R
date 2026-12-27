@@ -48,7 +48,7 @@ for (x in panel[c("x_1", "x_2", "x_3")]) {
             max(abs(apply(x^2, c(1, 3), mean) - 1)) < 1e-12)
 }
 
-# Isolate SMSE scoring with fixed probabilities and Gaussian means.
+# Check the validation score for binary and Gaussian responses.
 local({
   predict_eta <- function(dat, params) params
   score <- validation_loss_sum
@@ -66,4 +66,4 @@ local({
   gaussian <- (2^2 + 4^2) / 4 + (3^2 + 6^2) / 9
   stopifnot(isTRUE(all.equal(score(dat, eta, held), (binary + gaussian) / 2)))
 })
-cat("Verified simulation sources, production settings, covariates, fold designs and SMSE.\n")
+cat("Verified simulation sources, production settings, covariates, fold designs and validation scores.\n")
