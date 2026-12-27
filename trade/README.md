@@ -26,11 +26,13 @@ Rscript --vanilla run.R --task trade-verify
 Rscript --vanilla run.R --task trade-all --workers 4
 ```
 
-The driver builds the panel, runs blocked cross-validation (CV), refits the selected models and benchmarks, normalizes the estimates and writes the tables and figures. Python coordinates the files and reports. R and Rcpp perform estimation. No separate data bundle or saved estimates are required.
+The driver builds the panel, selects the model structure by blocked cross-validation (CV), refits the models and generates the tables and figures. Python runs the workflow. R and Rcpp perform estimation.
 
-Each search scores 609 grouped structures on ten holdouts, for 18,270 candidate-by-fold fits across the three searches. Two economy folds are crossed with five consecutive two-year blocks. A holdout excludes the same economy-month cells from every active source. Training data determine the centering offsets and covariate scales. Each candidate uses ten initializations per fold, with a retry if all are invalid. The score is the sum of squared held-out errors divided by the total number of held-out observations across active sources. Full-sample refits use 40 initializations.
+Each search compares 615 specifications. The common-only models have one to six common factors. Grouped models have two to four groups, one to three common factors and one to six factors per group. Each fold crosses one of two sets of economies with one of five consecutive two-year blocks. Both sources use the same holdouts.
 
-Repeat the same command to resume after interruption. Completed fits are checked against the input and code signatures. Use a separate clean project directory for different data vintages or code versions.
+The CV score is the standardized mean squared error (SMSE). Each squared log-import prediction error is divided by the sample variance of the 96 training months for the same economy and product category. The score averages these errors over all held-out observations, giving both sources equal weight in the joint model. Each fold uses ten initializations and each full-sample fit uses 40.
+
+Repeat the command to resume an interrupted run.
 
 ### Shorter check using the published structure
 
@@ -38,17 +40,17 @@ Repeat the same command to resume after interruption. Completed fits are checked
 Rscript --vanilla run.R --task trade-paper --workers 4
 ```
 
-This command rebuilds the panel and estimates the published specification with two groups, one common factor and one factor per group. It evaluates that specification on all ten folds and refits on the full sample. It skips the other 608 candidates in each search, so it cannot verify the selection ranking. Results are kept in `trade/runs/paper_cv/` and `trade/output/fixed/`.
+This command rebuilds the panel and estimates the published specification with two groups, one common factor and one factor per group. It evaluates that specification on all ten folds and refits on the full sample. It does not rank candidates. Results are kept in `trade/runs/paper_cv/` and `trade/output/fixed/`.
 
 ## 3. Inspect the results
 
-The following checkpoints refer to the study vintages. All three grouped searches selected `K = 2`, `rc = 1` and `r = (1, 1)`. Group labels in comparisons are aligned to the joint fit.
+The joint model selects two groups, one common factor and one factor per group. Each single-source model selects two common factors without group-specific factors. To compare memberships, we fit both single-source models with the structure selected jointly and align their labels to the joint partition.
 
-| Model | Group sizes | CV mean squared error |
-| --- | ---: | ---: |
-| Joint | 20 / 25 | 0.02335535 |
-| Metals | 24 / 21 | 0.03139900 |
-| Machinery and electrical products | 16 / 29 | 0.01630674 |
+| Model | Minimum SMSE | Two-group SMSE | Group sizes for comparison |
+| --- | ---: | ---: | ---: |
+| Joint | 0.661185 | 0.661185 | 20 / 25 |
+| Metals | 0.667067 | 0.676454 | 24 / 21 |
+| Machinery and electrical products | 0.581019 | 0.602010 | 16 / 29 |
 
 The full run writes the following files under `trade/`. Replace `<model>` with `joint`, `metals` or `machinery`.
 
@@ -56,14 +58,14 @@ The full run writes the following files under `trade/`. Replace `<model>` with `
 | --- | --- |
 | `data/raw/`, `data/base45.rds`, `data/model.rds` | Locally constructed panel, responses, covariates and folds |
 | `runs/reader/data_cv_audit.json` | Sample and transformation checks |
-| `runs/blocked_cv/<model>/cv_ranking.csv` | All candidate scores and ranks |
-| `runs/blocked_cv/<model>/selected_validation_predictions.csv` | Held-out observations and predictions |
-| `runs/blocked_cv/<model>/selected_full_fit.rds` | Locally estimated parameters |
-| `runs/blocked_cv/<model>/selected_full_groups.csv` | Raw and aligned memberships |
+| `runs/blocked_cv/<model>/cv_ranking.csv` | Candidate SMSE scores and ranks |
+| `runs/blocked_cv/<model>/selected_validation_predictions.csv` | Held-out predictions and training variances for the two-group specification |
+| `runs/blocked_cv/<model>/selected_full_fit.rds` | Full-sample estimates under the joint structure |
+| `runs/blocked_cv/<model>/selected_full_groups.csv` | Two-group memberships before and after label alignment |
 | `runs/reader/`, `generated/` | Benchmark fits, analysis files and identification checks |
-| `output/tables/`, `output/figures/` | Tables and figures |
-
-If a different specification wins, the driver preserves the new rankings, predictions and fits and stops before producing exhibits that assume the published structure. Check the data versions and estimation logs.
+| `output/tables/blocked_cv_top5.csv` | Five lowest joint SMSE scores and their source-specific components |
+| `output/figures/blocked_cv_predictions_panels.png` | Observed and predicted log imports for both sources |
+| `output/tables/`, `output/figures/` | Manuscript tables and figures |
 
 ## 4. Run one stage at a time
 

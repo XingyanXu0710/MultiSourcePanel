@@ -173,11 +173,15 @@ def main():
         blocked("refit")
         if task == "refit-single":
             return
-        # Publish a report only for the paper layout. Preserve different winners for inspection.
+        # The comparison uses the joint structure for both single-source fits.
+        if cv == FULL:
+            joint = json.loads((ROOT / cv / "joint/summary.json").read_bytes())
+            if joint["winner"]["id"] != 1:
+                raise SystemExit(f"The joint CV minimum differs from the paper. See {cv}/joint/cv_ranking.csv.")
         for source in SOURCES:
             summary = json.loads((ROOT / cv / source / "full_fit_summary.json").read_bytes())
             if summary["candidate"]["id"] != 1:
-                raise SystemExit(f"{source}: the selected structure differs from the paper. "
+                raise SystemExit(f"{source}: the comparison fit differs from the paper. "
                                  f"See {cv} for the new rankings, predictions and estimates.")
         r("run_analysis.R", "--workers", min(a.workers, 40))
         r("audit_refit.R")
