@@ -26,7 +26,7 @@ Rscript --vanilla run.R --task trade-verify
 Rscript --vanilla run.R --task trade-all --workers 4
 ```
 
-The driver builds the panel, selects the model structure by blocked cross-validation (CV), refits the models and generates the tables and figures. Python runs the workflow. R and Rcpp perform estimation.
+The driver builds the panel, selects the model structure by blocked cross-validation (CV), refits the models and computes the empirical results. Python runs the workflow. R and Rcpp perform estimation.
 
 Each search compares 615 specifications. The common-only models have one to six common factors. Grouped models have two to four groups, one to three common factors and one to six factors per group. Each fold crosses one of two sets of economies with one of five consecutive two-year blocks. Both sources use the same holdouts.
 
@@ -52,6 +52,21 @@ The joint model selects two groups, one common factor and one factor per group. 
 | Metals | 0.667067 | 0.676454 | 24 / 21 |
 | Machinery and electrical products | 0.581019 | 0.602010 | 16 / 29 |
 
+### In-sample fit
+
+Adjusted $R^2$ is 0.3705 with covariates alone, 0.5908 with one common factor and 0.6916 with two common factors. The joint model with one common factor and one factor per group yields 0.7315.
+
+For each model, we sum squared residuals across both sources to obtain $\mathrm{SSE}$. We compute $\mathrm{SST}$ by subtracting each economy's mean log imports for each product category before squaring and summing. The adjustment uses
+
+$$
+R^2_{\mathrm{adj}} = 1 -
+\frac{\mathrm{SSE}/(n-d)}{\mathrm{SST}/(n-d_0)}.
+$$
+
+There are $n=10{,}800$ observations and $d_0=90$ economy–category means. The model dimensions $d$ are 270, 478, 684 and 802, respectively, treating group memberships as fixed. After estimation, run `Rscript --vanilla run.R --task trade-tables` to recompute these values from the observed and fitted log imports in `trade/runs/reader/analysis/model_residuals_long.csv`.
+
+### Output files
+
 The full run writes the following files under `trade/`. Replace `<model>` with `joint`, `metals` or `machinery`.
 
 | Path | Contents |
@@ -63,9 +78,11 @@ The full run writes the following files under `trade/`. Replace `<model>` with `
 | `runs/blocked_cv/<model>/selected_full_fit.rds` | Full-sample estimates under the joint structure |
 | `runs/blocked_cv/<model>/selected_full_groups.csv` | Two-group memberships before and after label alignment |
 | `runs/reader/`, `generated/` | Benchmark fits, analysis files and identification checks |
+| `output/data/model_structure.csv` | Group sizes and factor dimensions |
+| `output/data/model_fit.csv` | Model dimensions, sums of squares, within and adjusted $R^2$ |
 | `output/tables/blocked_cv_top5.csv` | Five best joint specifications and their scores by source |
 | `output/figures/blocked_cv_predictions_panels.png` | Observed and predicted log imports for both sources |
-| `output/tables/`, `output/figures/` | Manuscript tables and figures |
+| `output/tables/`, `output/figures/` | Summary statistics and figures |
 
 ## 4. Run one stage at a time
 
