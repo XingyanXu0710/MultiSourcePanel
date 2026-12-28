@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rebuild the 45-economy, 120-month empirical tables and scientific figures.
+"""Reproduce model fit, summary statistics and figures for monthly imports.
 
 Run from any working directory. Requires numpy, pandas, and matplotlib only.
 All fit statistics are reconstructed from observations and fitted values.
@@ -158,7 +158,7 @@ def dimension(N, T, M, P, rc, sizes=(), ranks=()):
     )
 
 
-def build_fit_tables(folder, writer):
+def build_model_fit(folder, writer):
     residual_path = locate(folder, "model_residuals_long.csv")
     raw = pd.read_csv(residual_path)
     check(
@@ -207,7 +207,7 @@ def build_fit_tables(folder, writer):
     ranks = list(map(int, spec["r"]))
     check(
         int(spec["rc"]) == 1 and ranks == [1, 1] and int(spec["K"]) == 2,
-        "The paper tables require K=2, rc=1, r=(1,1) specification",
+        "Expected a joint model with K=2, rc=1 and r=(1,1)",
     )
     n, d0 = M * N * T, M * N
     dimensions = {
@@ -244,8 +244,6 @@ def build_fit_tables(folder, writer):
         )
         sst = float(np.square(centered).sum())
         d = dimensions[model]
-        k = d + 1
-        minus2ll = n * (np.log(2 * np.pi) + 1 + np.log(sse / n))
         rows.append(
             dict(
                 model=model,
@@ -253,13 +251,10 @@ def build_fit_tables(folder, writer):
                 n=n,
                 d0=d0,
                 mean_dimension=d,
-                working_likelihood_parameters=k,
                 SSE=sse,
                 within_SST=sst,
                 pooled_within_R2=1 - sse / sst,
                 nominal_dimension_adjusted_R2=1 - (sse / (n - d)) / (sst / (n - d0)),
-                Gaussian_working_minus2loglik=minus2ll,
-                BIC_style_existing_fit=minus2ll + k * np.log(n),
             )
         )
         for source, subset in data.groupby("source"):
@@ -283,9 +278,6 @@ def build_fit_tables(folder, writer):
                 )
             )
     comparison = pd.DataFrame(rows)
-    comparison["delta_BIC_style"] = (
-        comparison.BIC_style_existing_fit - comparison.BIC_style_existing_fit.min()
-    )
     by_source = pd.DataFrame(source_rows)
     saved_path = locate(folder, "within_country_fit_comparison.csv", required=False)
     if saved_path:
@@ -312,34 +304,8 @@ def build_fit_tables(folder, writer):
             for i, (g, size) in enumerate(sizes.items())
         ]
     )
-    fixed = CV.name == "paper_cv"
-    writer.table(
-        "01_selected_structure",
-        structure,
-        "Fixed common and group factor structure" if fixed else "Selected common and group factor structure",
-        {
-            "group": "Group",
-            "economies": "Economies",
-            "group_rank": "Group rank",
-            "common_rank": "Common rank",
-        },
-        "Two economy folds crossed with five consecutive two-year blocks; 45 economies, 120 months, two sources. Group labels follow ascending group size.",
-    )
-    writer.table(
-        "02_fit_comparison",
-        comparison,
-        "Four-model within-country fit and nominal-dimension sensitivity",
-        {
-            "label": "Model",
-            "mean_dimension": "d",
-            "pooled_within_R2": "Within R2",
-            "nominal_dimension_adjusted_R2": "Adjusted R2",
-            "BIC_style_existing_fit": "Working BIC",
-            "delta_BIC_style": "Delta BIC",
-        },
-        "Pooled within R2 uses summed SSE and country-source-demeaned SST. Adjusted R2 uses nominal fixed-partition dimensions. Working BIC is descriptive for existing regularized fits; it is not a maximized-likelihood model-selection criterion.",
-        widths="p{4.1cm}rrrrr",
-    )
+    writer.data("model_structure", structure)
+    writer.data("model_fit", comparison)
     writer.table(
         "03_source_fit",
         by_source,
@@ -491,64 +457,6 @@ def build_sample_tables(writer, membership):
         widths="p{2.3cm}p{5.4cm}p{6cm}",
     )
     return [audit_path, scope_path, roster_path]
-
-
-def build_paper_tables(writer, membership, comparison):
-    """Compact manuscript fragment with the requested existing cross-reference labels."""
-    sizes = membership.groupby("group").size().sort_index()
-    short_names = {
-        "covariates_only": "Cov. only",
-        "restricted_rc1": "Cov. + 1 CF",
-        "common_only_rc2": "Cov. + 2 CF",
-        "grouped": "Full model",
-    }
-    lines = [
-        r"% Requires \usepackage{booktabs,caption}",
-        r"% Insert at text width, or inside a table* in a two-column manuscript.",
-        r"\noindent",
-        r"\begin{minipage}[t]{0.34\linewidth}",
-        r"\vspace{0pt}\centering\small",
-        r"\captionof{table}{Fixed factor dimensions}" if CV.name == "paper_cv" else r"\captionof{table}{Selected factor dimensions}",
-        r"\label{tab:model_dimensions}",
-        r"\begin{tabular}{lrr}",
-        r"\toprule",
-        r"Group & $N_j$ & $r_j$ \\",
-        r"\midrule",
-    ]
-    lines.extend(f"G{group} & {size} & 1 " + r"\\" for group, size in sizes.items())
-    lines.extend(
-        [
-            r"\bottomrule",
-            r"\end{tabular}",
-            r"\par\smallskip\footnotesize Common rank $r_c=1$; $K=2$.",
-            r"\end{minipage}\hfill",
-            r"\begin{minipage}[t]{0.64\linewidth}",
-            r"\vspace{0pt}\centering\small",
-            r"\captionof{table}{Adjusted within-country fit}",
-            r"\label{tab:variance_decomposition}",
-            r"\begin{tabular}{lrr}",
-            r"\toprule",
-            r"Model & $R^2_{\mathrm{adj,within}}$ & Working BIC \\",
-            r"\midrule",
-        ]
-    )
-    for row in comparison.itertuples():
-        lines.append(
-            f"{short_names[row.model]} & {row.nominal_dimension_adjusted_R2:.4f} & {row.BIC_style_existing_fit:.2f} "
-            + r"\\"
-        )
-    lines.extend(
-        [
-            r"\bottomrule",
-            r"\end{tabular}",
-            r"\par\smallskip\footnotesize Nominal dimensions: $270,478,684,802$. Working BIC is descriptive for the existing fits.",
-            r"\end{minipage}",
-            "",
-        ]
-    )
-    path = writer.folder / "tables/paper_main_tables.tex"
-    path.write_text("\n".join(lines), encoding="utf-8")
-    writer.generated.append(str(path.relative_to(writer.folder)))
 
 
 def standardize(values):
@@ -903,8 +811,7 @@ def main():
         }
     )
     writer = Writer(out)
-    membership, comparison, used = build_fit_tables(folder, writer)
-    build_paper_tables(writer, membership, comparison)
+    membership, comparison, used = build_model_fit(folder, writer)
     used.extend(build_sample_tables(writer, membership))
     correlations, paths = build_factor_outputs(folder, writer, args.appendix_figures)
     used.extend(paths)
@@ -949,7 +856,6 @@ def main():
                 "mean_dimension",
                 "pooled_within_R2",
                 "nominal_dimension_adjusted_R2",
-                "BIC_style_existing_fit",
             ]
         ].to_string(index=False)
     )
