@@ -696,10 +696,6 @@ def build_factor_outputs(folder, writer, appendices):
         ax.grid(alpha=0.18)
         ax.legend(frameon=False, fontsize=9, loc="lower left")
     fig.suptitle("Common factor and external prices", fontsize=15)
-    fig.supxlabel(
-        "2010-2019 | Each series residualized on intercept, linear trend and month indicators",
-        fontsize=10,
-    )
     writer.figure("common_factor_external_controls", fig)
     if appendices:
         fig, axes = plt.subplots(1, 2, figsize=(12.8, 4.5), layout="constrained")
