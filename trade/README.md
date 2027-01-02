@@ -52,6 +52,13 @@ The joint model selects two groups, one common factor and one factor per group. 
 | Metals | 0.667067 | 0.676454 | 24 / 21 |
 | Machinery and electrical products | 0.581019 | 0.602010 | 16 / 29 |
 
+| Cross-economy variation explained | Joint | Metals only | Machinery/electrical only |
+| --- | ---: | ---: | ---: |
+| Seasonal strength of metals imports | 45.3% | 42.1% | 36.4% |
+| Seasonal strength of machinery and electrical imports | 27.1% | 18.2% | 20.5% |
+| Machinery and transport equipment share of manufacturing value added | 11.2% | 5.6% | 7.4% |
+| R&D expenditure as a share of GDP | 18.2% | 7.7% | 7.9% |
+
 ### In-sample fit
 
 Adjusted $R^2$ is 0.3705 with covariates alone, 0.5908 with one common factor and 0.6916 with two common factors. The joint model with one common factor and one factor per group yields 0.7315.
@@ -81,6 +88,7 @@ The full run writes the following files under `trade/`. Replace `<model>` with `
 | `output/data/model_structure.csv` | Group sizes and factor dimensions |
 | `output/data/model_fit.csv` | Model dimensions, sums of squares, within and adjusted $R^2$ |
 | `output/tables/blocked_cv_top5.csv` | Five best joint specifications and their scores by source |
+| `output/tables/20_partition_observed_external_evidence.csv` | [Cross-economy variation explained by each partition](scripts/build_current_evidence.py) |
 | `output/figures/blocked_cv_predictions_panels.png` | Observed and predicted log imports for both sources |
 | `output/tables/`, `output/figures/` | Summary statistics and figures |
 
